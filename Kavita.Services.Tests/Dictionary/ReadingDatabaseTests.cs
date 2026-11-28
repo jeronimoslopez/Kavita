@@ -55,7 +55,7 @@ public class ReadingDatabaseTests : IDisposable
     }
 
     private static readonly string[] AllTables =
-        ["analysis", "analysis_request", "book_word", "reading_choice", "reading_mark", "unit", "word", "word_use"];
+        ["analysis", "analysis_request", "book_word", "reading_choice", "reading_mark", "report", "unit", "word", "word_use"];
 
     private async Task CreateRawFileAsync(int userVersion)
     {
@@ -551,8 +551,7 @@ public class ReadingDatabaseTests : IDisposable
         await database.InitializeAsync();
 
         await using var connection = await database.OpenConnectionAsync();
-        Assert.Equal(5L, await ScalarAsync(connection, "PRAGMA user_version"));
-        Assert.Equal(5, ReadingDatabase.SchemaVersion);
+        Assert.Equal((long) ReadingDatabase.SchemaVersion, await ScalarAsync(connection, "PRAGMA user_version"));
         Assert.Equal(AllTables, await TablesAsync(connection));
         Assert.Equal(0L, await ScalarAsync(connection, "SELECT COUNT(*) FROM book_word"));
         Assert.Equal(1L, await ScalarAsync(connection, "SELECT COUNT(*) FROM word"));
@@ -573,7 +572,94 @@ public class ReadingDatabaseTests : IDisposable
         await Task.WhenAll(new ReadingDatabase(_path).InitializeAsync(), new ReadingDatabase(_path).InitializeAsync());
 
         await using var connection = await new ReadingDatabase(_path).OpenConnectionAsync();
-        Assert.Equal(5L, await ScalarAsync(connection, "PRAGMA user_version"));
+        Assert.Equal((long) ReadingDatabase.SchemaVersion, await ScalarAsync(connection, "PRAGMA user_version"));
+        Assert.Equal(AllTables, await TablesAsync(connection));
+    }
+
+    #endregion
+
+    #region Version 6 upgrade
+
+    private const string Version5Rows = """
+
+        PRAGMA user_version = 5;
+        INSERT INTO word (lemma, pos, is_proper, reading, jlpt, readings, senses, lexicon_version, entries)
+        VALUES ('高順', '名詞', 1, 'たかじゅん', NULL, '[]', '[]', 'lex-1', '[]');
+        INSERT INTO unit (kind, manga_file_id, page, source_stamp, tokenizer_version, state, priority, requested_utc)
+        VALUES ('epub', 1, 0, 'stamp', 'sidecar=1', 'done', 0, 0);
+        INSERT INTO reading_choice (user_id, series_id, word_id, reading, updated_utc) VALUES (1, 2, 1, 'こうじゅん', 0);
+        INSERT INTO book_word (unit_id, text, reading, printed, count) VALUES (1, '高順', 'こうじゅん', 'こうじゅん', 1);
+        """;
+
+    private static string Version5File => ReadingDatabase.Version1Schema + ReadingDatabase.Version3Schema +
+                                          ReadingDatabase.Version4Schema + ReadingDatabase.Version5Schema;
+
+    [Fact]
+    public async Task Upgrade_FromVersion5_AddsAnEmptyReportTableAndKeepsEveryRow()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+        await using (var raw = new SqliteConnection($"Data Source={_path};Pooling=False"))
+        {
+            await raw.OpenAsync();
+            await NonQueryAsync(raw, Version5File + Version5Rows);
+        }
+
+        var database = new ReadingDatabase(_path);
+        await database.InitializeAsync();
+
+        await using var connection = await database.OpenConnectionAsync();
+        Assert.Equal(6L, await ScalarAsync(connection, "PRAGMA user_version"));
+        Assert.Equal(6, ReadingDatabase.SchemaVersion);
+        Assert.Equal(AllTables, await TablesAsync(connection));
+        Assert.Equal(0L, await ScalarAsync(connection, "SELECT COUNT(*) FROM report"));
+        Assert.Equal(1L, await ScalarAsync(connection, "SELECT COUNT(*) FROM word"));
+        Assert.Equal(1L, await ScalarAsync(connection, "SELECT COUNT(*) FROM unit"));
+        Assert.Equal(1L, await ScalarAsync(connection, "SELECT COUNT(*) FROM reading_choice"));
+        Assert.Equal(1L, await ScalarAsync(connection, "SELECT COUNT(*) FROM book_word"));
+    }
+
+    /// <summary>
+    /// The step only adds a table, so a caller waits for it like the version 3 to 5 steps and is never answered with
+    /// ReadingStoreNotReadyException, the 503 a rewrite gives
+    /// </summary>
+    [Fact]
+    public async Task Upgrade_FromVersion5_DoesNotTurnCallersAway()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+        await using var raw = new SqliteConnection($"Data Source={_path};Pooling=False");
+        await raw.OpenAsync();
+        await NonQueryAsync(raw, Version5File + Version5Rows);
+
+        // Another writer holds the lock, so the step waits on it and a caller arrives while it runs
+        var blocker = raw.BeginTransaction(deferred: false);
+        var database = new ReadingDatabase(_path);
+        var upgrade = database.InitializeAsync();
+        var caller = database.OpenConnectionAsync();
+        await Task.WhenAny(caller, Task.Delay(500));
+
+        Assert.False(caller.IsCompleted, "The caller was answered before the upgrade finished");
+        await blocker.CommitAsync();
+        await blocker.DisposeAsync();
+        await upgrade;
+        await using var connection = await caller;
+        Assert.Equal(6L, await ScalarAsync(connection, "PRAGMA user_version"));
+        Assert.Equal(AllTables, await TablesAsync(connection));
+    }
+
+    [Fact]
+    public async Task Upgrade_FromVersion5_RunsOnceWhenTwoDatabasesOpenTheSameFile()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+        await using (var raw = new SqliteConnection($"Data Source={_path};Pooling=False"))
+        {
+            await raw.OpenAsync();
+            await NonQueryAsync(raw, Version5File + "\nPRAGMA user_version = 5;");
+        }
+
+        await Task.WhenAll(new ReadingDatabase(_path).InitializeAsync(), new ReadingDatabase(_path).InitializeAsync());
+
+        await using var connection = await new ReadingDatabase(_path).OpenConnectionAsync();
+        Assert.Equal(6L, await ScalarAsync(connection, "PRAGMA user_version"));
         Assert.Equal(AllTables, await TablesAsync(connection));
     }
 

@@ -154,6 +154,40 @@ public class ReadingDatabase
         ) WITHOUT ROWID;
         """;
 
+    /// <summary>
+    /// What version 6 adds. report has a row per problem a user reported with what the dictionary popup showed. Like
+    /// reading_choice it's user data, and nothing that tokenizes, seeds or deletes a file's units touches it. The
+    /// spot is kept in plain columns, and what the server found there is kept as JSON in text, token and answer, so a
+    /// report never reads the token tables. Ids are AUTOINCREMENT so a withdrawn report's id never comes back to name
+    /// another one. created_utc is UTC ticks. ix_report_user serves a user's own list and the open-report check, and
+    /// the list of every report reads the table by id
+    /// </summary>
+    internal const string Version6Schema = """
+        CREATE TABLE IF NOT EXISTS report (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            reporter TEXT NOT NULL,
+            created_utc INTEGER NOT NULL,
+            kind TEXT NOT NULL,
+            note TEXT NULL,
+            expected TEXT NULL,
+            status TEXT NOT NULL,
+            resolution TEXT NULL,
+            series_id INTEGER NOT NULL,
+            chapter_id INTEGER NOT NULL,
+            page INTEGER NOT NULL,
+            block INTEGER NOT NULL,
+            s INTEGER NOT NULL,
+            sub INTEGER NULL,
+            text TEXT NOT NULL,
+            token TEXT NOT NULL,
+            answer TEXT NOT NULL,
+            shown INTEGER NOT NULL,
+            versions TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS ix_report_user ON report (user_id, id);
+        """;
+
     private static readonly IReadOnlyList<Func<ReadingDatabase, SqliteConnection, CancellationToken, Task>> Migrations =
     [
         (_, connection, ct) => CreateTablesAsync(connection, ct),
@@ -161,6 +195,7 @@ public class ReadingDatabase
         (_, connection, ct) => AddReadingMarksAsync(connection, ct),
         (_, connection, ct) => AddEntriesAndChoicesAsync(connection, ct),
         (_, connection, ct) => AddBookWordsAsync(connection, ct),
+        (_, connection, ct) => AddReportsAsync(connection, ct),
     ];
 
     private readonly string _connectionString;
@@ -304,7 +339,7 @@ public class ReadingDatabase
 
         // A file at version 1 or later holds tokenized books, and the version 2 rewrite or a compaction can take
         // minutes. Callers other than the one that started this are turned away meanwhile instead of waiting. Versions 3
-        // to 5 only add empty tables and a column, so callers wait for them
+        // to 6 only add empty tables and a column, so callers wait for them
         var rewrites = version == 1;
         _rewriting = rewrites || await NeedsVacuumAsync(connection, ct);
         _initDecided.TrySetResult();
@@ -514,6 +549,23 @@ public class ReadingDatabase
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = Version5Schema + "\nPRAGMA user_version = 5;";
+        await command.ExecuteNonQueryAsync(ct);
+        await transaction.CommitAsync(ct);
+    }
+
+    /// <summary>
+    /// Version 6. Adds report, empty, so nothing existing is rewritten and the step is one transaction
+    /// </summary>
+    private static async Task AddReportsAsync(SqliteConnection connection, CancellationToken ct)
+    {
+        // The version is read again inside the write transaction, so a second process opening the same file can't
+        // run the step twice
+        await using var transaction = connection.BeginTransaction(deferred: false);
+        if (await UserVersionAsync(connection, transaction, ct) != 5) return;
+
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = Version6Schema + "\nPRAGMA user_version = 6;";
         await command.ExecuteNonQueryAsync(ct);
         await transaction.CommitAsync(ct);
     }

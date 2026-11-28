@@ -14,7 +14,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace Kavita.Server.Controllers;
 
 /// <summary>
-/// Tokens and word lookups for the EPUB reader's dictionary popup, and the queue the AI analysis runner works from
+/// Tokens, word lookups and word reports for the EPUB reader's dictionary popup, and the queue the AI analysis runner
+/// works from
 /// </summary>
 public class DictionaryController(IDictionaryService dictionaryService, IUnitOfWork unitOfWork) : BaseApiController
 {
@@ -98,6 +99,106 @@ public class DictionaryController(IDictionaryService dictionaryService, IUnitOfW
             return NotReady(ex);
         }
         return Ok();
+    }
+
+    /// <summary>
+    /// Reports a problem with what the popup showed for a token or a part. The server looks the spot up again and keeps
+    /// what it finds with the report
+    /// </summary>
+    /// <returns>The stored report. 400 for a bad kind, a note over 1000 characters, or an expected reading that isn't a
+    /// reading of one of the word's groups, 404 without access to the chapter or when nothing can be looked up there,
+    /// and 503 while reading.db is being upgraded</returns>
+    [HttpPost("reports")]
+    public async Task<ActionResult<WordReportDto>> CreateReport(WordReportRequestDto dto)
+    {
+        var ct = HttpContext.RequestAborted;
+        if (!User.IsInRole(PolicyConstants.AdminRole) &&
+            !await unitOfWork.UserRepository.HasAccessToChapter(UserId, dto.ChapterId, ct)) return NotFound();
+
+        try
+        {
+            var report = await dictionaryService.CreateReportAsync(UserId, Username ?? string.Empty, dto, ct);
+            return report == null ? NotFound() : Ok(report);
+        }
+        catch (KavitaException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+        catch (ReadingStoreNotReadyException ex)
+        {
+            return NotReady(ex);
+        }
+    }
+
+    /// <summary>
+    /// Reports newest first. An admin gets everyone's and anyone else their own
+    /// </summary>
+    /// <param name="status">Only reports in this status, or all when left out</param>
+    /// <returns>400 for an unknown status, and 503 while reading.db is being upgraded</returns>
+    [HttpGet("reports")]
+    public async Task<ActionResult<IList<WordReportDto>>> GetReports(string? status = null)
+    {
+        var userId = User.IsInRole(PolicyConstants.AdminRole) ? (int?) null : UserId;
+        try
+        {
+            return Ok(await dictionaryService.GetReportsAsync(userId, status, HttpContext.RequestAborted));
+        }
+        catch (KavitaException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+        catch (ReadingStoreNotReadyException ex)
+        {
+            return NotReady(ex);
+        }
+    }
+
+    /// <summary>
+    /// Sets a report's status and resolution, which the fix runner does
+    /// </summary>
+    /// <returns>The updated report. 400 for an unknown status, 404 when there's no report with that id, and 503 while
+    /// reading.db is being upgraded</returns>
+    [Authorize(Policy = PolicyGroups.AdminPolicy)]
+    [HttpPatch("reports/{id:long}")]
+    public async Task<ActionResult<WordReportDto>> UpdateReport(long id, WordReportUpdateDto dto)
+    {
+        try
+        {
+            var report = await dictionaryService.UpdateReportAsync(id, dto, HttpContext.RequestAborted);
+            return report == null ? NotFound() : Ok(report);
+        }
+        catch (KavitaException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+        catch (ReadingStoreNotReadyException ex)
+        {
+            return NotReady(ex);
+        }
+    }
+
+    /// <summary>
+    /// Withdraws an open report. The reporter or an admin can
+    /// </summary>
+    /// <returns>400 when the report isn't open, 404 when there's no report with that id the user can withdraw, and 503
+    /// while reading.db is being upgraded</returns>
+    [HttpDelete("reports/{id:long}")]
+    public async Task<ActionResult> DeleteReport(long id)
+    {
+        try
+        {
+            var deleted = await dictionaryService.DeleteReportAsync(UserId, User.IsInRole(PolicyConstants.AdminRole), id,
+                HttpContext.RequestAborted);
+            return deleted ? Ok() : NotFound();
+        }
+        catch (KavitaException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+        catch (ReadingStoreNotReadyException ex)
+        {
+            return NotReady(ex);
+        }
     }
 
     /// <summary>

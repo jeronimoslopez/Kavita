@@ -18,6 +18,15 @@ internal static class ReadingJson
 {
     public static readonly JsonSerializerOptions Options = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
+    /// <summary>
+    /// How report's JSON columns are written, camelCase like the API, so a column holds the same JSON the API returns
+    /// for that part of the report
+    /// </summary>
+    public static readonly JsonSerializerOptions ReportOptions = new(JsonSerializerDefaults.Web)
+    {
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+
     /// <returns>The same JSON value written with <see cref="Options"/>'s encoder</returns>
     public static string Reencode(string json)
     {

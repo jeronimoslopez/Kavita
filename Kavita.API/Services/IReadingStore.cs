@@ -183,6 +183,30 @@ public interface IReadingStore
     /// </summary>
     Task ClearReadingChoiceAsync(int userId, int seriesId, long wordId, CancellationToken ct = default);
 
+    /// <summary>
+    /// Stores a new report, open and without a resolution. The caller checks its fields
+    /// </summary>
+    /// <returns>The report as stored, with its id and time</returns>
+    Task<WordReportDto> AddReportAsync(NewWordReport report, CancellationToken ct = default);
+    /// <param name="userId">Only this user's reports, or null for everyone's</param>
+    /// <param name="status">Only reports in this status, or null for all</param>
+    /// <returns>Newest first</returns>
+    Task<IReadOnlyList<WordReportDto>> GetReportsAsync(int? userId, string? status, CancellationToken ct = default);
+    /// <returns>The report with the id of the user who made it, or null when there's none with that id</returns>
+    Task<StoredWordReport?> GetReportAsync(long id, CancellationToken ct = default);
+    /// <summary>
+    /// Sets a report's status and resolution. A resolution gets the current time
+    /// </summary>
+    /// <param name="resolution">Null clears the resolution</param>
+    /// <returns>The updated report, or null when there's none with that id</returns>
+    Task<WordReportDto?> UpdateReportAsync(long id, string status, WordReportResolutionInputDto? resolution,
+        CancellationToken ct = default);
+    /// <summary>
+    /// Deletes the report when it's still open
+    /// </summary>
+    /// <returns>False when there's no open report with that id</returns>
+    Task<bool> DeleteOpenReportAsync(long id, CancellationToken ct = default);
+
     /// <param name="mangaFileIds">The files to count, or null for the whole store</param>
     Task<ReadingStoreCounts> GetCountsAsync(IReadOnlyCollection<int>? mangaFileIds, CancellationToken ct = default);
 }
