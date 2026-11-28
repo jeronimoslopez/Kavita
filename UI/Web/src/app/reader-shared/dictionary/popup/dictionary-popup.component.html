@@ -143,6 +143,82 @@
         @if (hasAi()) {
           <p class="dp-ai-note" data-testid="popup-ai-note">{{ t('ai-sense') }}</p>
         }
+
+        @if (reportState(); as report) {
+          @if (formOpen() && report !== 'sent') {
+            <form #reportForm class="dp-report-form" data-testid="popup-report-form" [attr.aria-label]="t('report-form')"
+                  (submit)="sendReport($event)" (keydown)="keepKey($event)">
+              <p class="dp-label" [id]="formId + '-kind'">{{ t('report-kind') }}</p>
+              <ul class="dp-chips" role="group" [attr.aria-labelledby]="formId + '-kind'">
+                @for (kind of kinds; track kind) {
+                  <li>
+                    <button type="button" class="dp-chip" data-testid="popup-report-kind" [attr.data-kind]="kind"
+                            [attr.aria-pressed]="draft().kind === kind" (click)="pickKind(kind)">
+                      {{ t('report-kind-' + kind) }}
+                    </button>
+                  </li>
+                }
+              </ul>
+
+              @if (expectedChoices().length > 0) {
+                <p class="dp-label" [id]="formId + '-expected'">{{ t('report-expected') }}</p>
+                <ul class="dp-chips" role="group" [attr.aria-labelledby]="formId + '-expected'">
+                  @for (reading of expectedChoices(); track reading) {
+                    <li>
+                      <button type="button" class="dp-chip" lang="ja" data-testid="popup-report-expected"
+                              [attr.aria-pressed]="draft().expected === reading" (click)="pickExpected(reading)">
+                        {{ reading }}
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+
+              <label class="dp-label" [for]="formId + '-note'">{{ t('report-note') }}</label>
+              <textarea class="dp-report-note" rows="2" data-testid="popup-report-note" [id]="formId + '-note'"
+                        [value]="draft().note" (input)="setNote($any($event.target).value)"></textarea>
+              @if (noteTooLong()) {
+                <p class="dp-error" role="alert" data-testid="popup-report-too-long">{{ t('report-note-too-long') }}</p>
+              }
+              @if (report === 'failed') {
+                <p class="dp-error" role="alert" data-testid="popup-report-failed">{{ t('report-failed') }}</p>
+              }
+
+              <div class="dp-report-actions">
+                <button type="submit" class="dp-chip dp-report-send" data-testid="popup-report-send"
+                        [disabled]="!canSend()">
+                  {{ report === 'sending' ? t('report-sending') : t('report-send') }}
+                </button>
+                <button type="button" class="dp-text-btn" data-testid="popup-report-cancel" (click)="cancelReport()">
+                  {{ t('report-cancel') }}
+                </button>
+              </div>
+            </form>
+          } @else {
+            <div class="dp-report-row">
+              @switch (report) {
+                @case ('sent') {
+                  <p class="dp-meta" role="status" data-testid="popup-report-sent">{{ t('report-sent') }}</p>
+                  <button type="button" class="dp-text-btn dp-report-link" data-testid="popup-report-list"
+                          (click)="openReports.emit()">{{ t('report-list') }}</button>
+                }
+                @case ('reported') {
+                  <p class="dp-meta" data-testid="popup-report-reported">
+                    <i class="fa-solid fa-flag" aria-hidden="true"></i> {{ t('report-reported') }}
+                  </p>
+                  <button type="button" class="dp-text-btn dp-report-link" data-testid="popup-report-list"
+                          (click)="openReports.emit()">{{ t('report-list') }}</button>
+                }
+                @default {
+                  <button type="button" class="dp-text-btn dp-report-btn" data-testid="popup-report"
+                          [attr.aria-label]="t('report-label')" [attr.title]="t('report-label')" (click)="startReport()">
+                    <i class="fa-regular fa-flag" aria-hidden="true"></i>{{ t('report') }}
+                  </button>
+                }
+              }
+            </div>
+          }
+        }
       }
     }
   </section>

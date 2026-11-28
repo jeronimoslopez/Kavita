@@ -1,4 +1,6 @@
+import {signal} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
+import {Router} from '@angular/router';
 import {of, Subject} from 'rxjs';
 import {
   DictionaryLookupRequest,
@@ -6,7 +8,11 @@ import {
   DictionaryPagesEvent,
   EpubPageTokens,
   ReadingChoiceRequest,
+  WordReport,
+  WordReportRequest,
+  WordReportStatus,
 } from '../../_models/dictionary/dictionary';
+import {AccountService} from '../../_services/account.service';
 import {DictionaryService} from '../../_services/dictionary.service';
 import {EVENTS, Message, MessageHubService} from '../../_services/message-hub.service';
 import {EpubHit} from './epub-locator';
@@ -94,6 +100,21 @@ class FakeDictionary {
     this.choices[i].reply.complete();
   }
 
+  reportLists: {status: WordReportStatus | null, reply: Subject<WordReport[]>}[] = [];
+  reports: {request: WordReportRequest, reply: Subject<WordReport>}[] = [];
+
+  getReports(status: WordReportStatus | null = null) {
+    const reply = new Subject<WordReport[]>();
+    this.reportLists.push({status, reply});
+    return reply;
+  }
+
+  createReport(request: WordReportRequest) {
+    const reply = new Subject<WordReport>();
+    this.reports.push({request, reply});
+    return reply;
+  }
+
   prioritizeChapter(chapterId: number) {
     this.prioritized.push(chapterId);
     return of({});
@@ -164,6 +185,7 @@ describe('ReaderDictionaryController', () => {
   let highlighter: {mark: ReturnType<typeof vi.fn>, clear: ReturnType<typeof vi.fn>};
   let controller: ReaderDictionaryController;
   let container: HTMLElement;
+  let router: {navigate: ReturnType<typeof vi.fn>};
 
   beforeEach(() => {
     dictionary = new FakeDictionary();
@@ -177,6 +199,7 @@ describe('ReaderDictionaryController', () => {
     container.innerHTML = '<p data-kb="4">今日の朝刊と、新聞社</p>';
     document.body.appendChild(container);
     hit = hitOn(container.querySelector('p')!.firstChild as Text, 7, 10);
+    router = {navigate: vi.fn(() => Promise.resolve(true))};
 
     TestBed.configureTestingModule({
       providers: [
@@ -190,6 +213,8 @@ describe('ReaderDictionaryController', () => {
           return hit;
         }},
         {provide: DICTIONARY_HIGHLIGHTER, useValue: highlighter},
+        {provide: AccountService, useValue: {currentUser: signal({username: 'reader'})}},
+        {provide: Router, useValue: router},
       ],
     });
     controller = TestBed.inject(ReaderDictionaryController);
@@ -555,6 +580,84 @@ describe('ReaderDictionaryController', () => {
 
     controller.isLookupClick(click());
     expect(locates).toBe(before + 2);
+  });
+
+  describe('reports', () => {
+    function report(where: WordReport['where'], reporter = 'reader'): WordReport {
+      return {
+        id: 1, app: 'kavita', createdAt: '2026-11-29T08:30:00Z', reporter, kind: 'reading', note: null, expected: null,
+        status: 'open', resolution: null, where, text: {text: '', s: 0, e: 0},
+        token: {surface: '', lemma: '', pos: '', reading: null, blind: false, marked: false},
+        answer: {groups: [], pick: null, source: 'dictionary', level: 'certain'}, shown: 0, versions: '',
+      };
+    }
+
+    function openLocal() {
+      controller.setPage(5, 2);
+      dictionary.answerPage(0, localTokens());
+      expect(controller.handleClick(click())).toBe(true);
+    }
+
+    it('asks for the open reports once and shows a spot as reported only for the users own report', () => {
+      openLocal();
+      expect(dictionary.reportLists.map(l => l.status)).toEqual(['open']);
+      expect(presenter.view.report).toBe('ready');
+
+      dictionary.reportLists[0].reply.next([
+        report({seriesId: 1, chapterId: 5, page: 2, block: 4, s: 7, sub: null}, 'someone-else'),
+        report({seriesId: 1, chapterId: 5, page: 2, block: 4, s: 7, sub: 0}),
+      ]);
+      expect(presenter.view.report).toBe('ready');
+
+      presenter.handlers?.part(0);
+      expect(presenter.view.report).toBe('reported');
+      presenter.handlers?.back();
+      presenter.handlers?.phrase(0);
+      expect(presenter.view.report).toBeNull();
+
+      presenter.closeFromPopup();
+      controller.handleClick(click());
+      expect(dictionary.reportLists).toHaveLength(1);
+    });
+
+    it('sends the spot with the form input and shows the report as sent and later as reported', () => {
+      openLocal();
+      dictionary.reportLists[0].reply.next([]);
+      presenter.handlers?.report({kind: 'order', note: 'the rare tab came first', expected: 'しんぶんしゃ', shown: 1});
+
+      expect(dictionary.reports[0].request).toEqual({chapterId: 5, page: 2, block: 4, s: 7, sub: null, kind: 'order',
+        note: 'the rare tab came first', expected: 'しんぶんしゃ', shown: 1});
+      expect(presenter.view.report).toBe('sending');
+      presenter.handlers?.report({kind: 'order', note: null, expected: null, shown: 0});
+      expect(dictionary.reports).toHaveLength(1);
+
+      dictionary.reports[0].reply.next(report({seriesId: 1, chapterId: 5, page: 2, block: 4, s: 7, sub: null}));
+      expect(presenter.view.report).toBe('sent');
+
+      presenter.closeFromPopup();
+      controller.handleClick(click());
+      expect(presenter.view.report).toBe('reported');
+    });
+
+    it('lets the form try again after a failed send', () => {
+      openLocal();
+      presenter.handlers?.report({kind: 'split', note: null, expected: null, shown: 0});
+      dictionary.reports[0].reply.error(new Error('500'));
+      expect(presenter.view.report).toBe('failed');
+
+      presenter.handlers?.report({kind: 'split', note: null, expected: null, shown: 0});
+      expect(dictionary.reports).toHaveLength(2);
+      expect(presenter.view.report).toBe('sending');
+    });
+
+    it('closes the popup and opens the reports section of the settings', () => {
+      openLocal();
+      presenter.handlers?.openReports();
+
+      expect(presenter.visible).toBe(false);
+      expect(controller.isPopupVisible()).toBe(false);
+      expect(router.navigate).toHaveBeenCalledWith(['/settings'], {fragment: 'word-reports'});
+    });
   });
 
   describe('reading choices', () => {

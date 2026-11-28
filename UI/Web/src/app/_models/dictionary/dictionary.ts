@@ -211,6 +211,59 @@ export interface ReadingChoiceRequest {
   reading: string;
 }
 
+export type WordReportKind = 'reading' | 'split' | 'definition' | 'order' | 'other';
+
+export type WordReportStatus = 'open' | 'proposed' | 'fixed' | 'wontfix';
+
+/** What the reporter adds to a report. The server finds the rest at the spot */
+export interface WordReportInput {
+  kind: WordReportKind;
+  /** Trimmed, at most 1000 characters, null when empty */
+  note: string | null;
+  /** The reading the reporter says is right, in hiragana, or null */
+  expected: string | null;
+  /** The index of the reading tab that was open, 0 without tabs */
+  shown: number;
+}
+
+/** Body of `POST api/dictionary/reports`. The spot is named the way a lookup names it, without a phrase */
+export interface WordReportRequest extends WordReportInput {
+  chapterId: number;
+  page: number;
+  block: number;
+  s: number;
+  sub: number | null;
+}
+
+/** A report as the server keeps it, in the shape shimen's reports share */
+export interface WordReport {
+  id: number;
+  app: 'kavita';
+  /** ISO 8601, UTC */
+  createdAt: string;
+  reporter: string;
+  kind: WordReportKind;
+  note: string | null;
+  expected: string | null;
+  status: WordReportStatus;
+  resolution: {note: string | null, ref: string | null, version: string | null, at: string} | null;
+  where: {seriesId: number, chapterId: number, page: number, block: number, s: number, sub: number | null};
+  /** The block's text, with the reported token's UTF-16 offsets in it */
+  text: {text: string, s: number, e: number};
+  token: {surface: string, lemma: string, pos: string, reading: string | null, blind: boolean, marked: boolean};
+  /** The server's own answer at the spot when the report was made, groups in the order the popup showed them */
+  answer: {
+    groups: {readings: string[], common: boolean, rank: number | null, gloss: string}[];
+    pick: string | null;
+    source: ReadingSource;
+    level: ReadingLevel;
+  };
+  /** The index in answer.groups of the tab that was open */
+  shown: number;
+  /** The page's tokenizer version */
+  versions: string;
+}
+
 export interface AnalysisItem {
   id: number;
   /** Offsets into the passage's text */

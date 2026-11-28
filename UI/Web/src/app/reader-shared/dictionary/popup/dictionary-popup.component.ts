@@ -9,6 +9,7 @@ import {
   inject,
   input,
   output,
+  signal,
   untracked,
   viewChild,
 } from '@angular/core';
@@ -18,6 +19,21 @@ import {orderSenses} from '../senses';
 import {toHiragana} from '../furigana';
 import {groupKey} from '../readings';
 import {DictionaryPopupMode, DictionaryPopupView} from './popup-state';
+import {WordReportInput, WordReportKind} from '../../../_models/dictionary/dictionary';
+import {
+  canSendReport,
+  EMPTY_REPORT_DRAFT,
+  expectedChoices,
+  noteTooLong,
+  offersExpected,
+  REPORT_KINDS,
+  ReportDraft,
+  reportInput,
+  withExpected,
+  withKind,
+} from './report-form';
+
+let nextFormId = 0;
 
 /**
  * The dictionary entry for one tapped word, after shimen's Popup. It only renders. Where it sits on screen and when
@@ -50,8 +66,13 @@ export class DictionaryPopupComponent {
   /** The reading to save for the word, always the selected group's first, so a choice names its group the same way */
   readonly chooseReading = output<string>();
   readonly clearReading = output<void>();
+  /** The report the user sent from the form */
+  readonly report = output<WordReportInput>();
+  /** The link to the user's reports was pressed */
+  readonly openReports = output<void>();
 
   private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
+  private readonly reportForm = viewChild<ElementRef<HTMLElement>>('reportForm');
 
   protected readonly state = computed(() => this.view().state);
   protected readonly result = computed(() => {
@@ -145,12 +166,74 @@ export class DictionaryPopupComponent {
   protected readonly hasAi = computed(() => this.aiReading() !== null || this.senses().some(s => s.chosen));
   protected readonly label = computed(() => this.word()?.lemma ?? (this.view().surface || null));
 
+  protected readonly kinds = REPORT_KINDS;
+  protected readonly formId = `dp-report-${nextFormId++}`;
+  protected readonly reportState = computed(() => this.view().report ?? null);
+  protected readonly formOpen = signal(false);
+  protected readonly draft = signal<ReportDraft>(EMPTY_REPORT_DRAFT);
+  /** The readings the form offers as the right one, from the groups the tabs show */
+  protected readonly expectedChoices = computed(() =>
+    offersExpected(this.draft().kind) ? expectedChoices(this.groups()) : []);
+  protected readonly noteTooLong = computed(() => noteTooLong(this.draft().note));
+  protected readonly canSend = computed(() => canSendReport(this.draft()) && this.reportState() !== 'sending');
+  /** The index of the selected tab among the groups, 0 without tabs */
+  private readonly shownIndex = computed(() => {
+    const selected = this.selected();
+    return selected === null ? 0 : Math.max(0, this.groups().indexOf(selected));
+  });
+
   constructor() {
     effect(() => {
       if (!this.viaKeyboard()) return;
       untracked(() => afterNextRender(() => this.panel().nativeElement.focus({preventScroll: true}),
         {injector: this.injector}));
     });
+    // Another entry, or a report that went through, closes the form and forgets what was in it
+    effect(() => {
+      this.state();
+      const report = this.reportState();
+      if (report === 'sending' || report === 'failed') return;
+      untracked(() => {
+        this.formOpen.set(false);
+        this.draft.set(EMPTY_REPORT_DRAFT);
+      });
+    });
+  }
+
+  protected startReport() {
+    this.draft.set(EMPTY_REPORT_DRAFT);
+    this.formOpen.set(true);
+    // On a phone the sheet scrolls, so the form is brought into view
+    afterNextRender(() => this.reportForm()?.nativeElement.scrollIntoView?.({block: 'nearest'}), {injector: this.injector});
+  }
+
+  protected cancelReport() {
+    this.formOpen.set(false);
+    this.draft.set(EMPTY_REPORT_DRAFT);
+  }
+
+  protected pickKind(kind: WordReportKind) {
+    this.draft.update(d => withKind(d, kind));
+  }
+
+  protected pickExpected(reading: string) {
+    this.draft.update(d => withExpected(d, reading));
+  }
+
+  protected setNote(note: string) {
+    this.draft.update(d => ({...d, note}));
+  }
+
+  protected sendReport(event: Event) {
+    event.preventDefault();
+    if (!this.canSend()) return;
+    const input = reportInput(this.draft(), this.groups(), this.shownIndex());
+    if (input !== null) this.report.emit(input);
+  }
+
+  /** Keys typed in the form stay in it, so the reader's key binds don't turn the page */
+  protected keepKey(event: KeyboardEvent) {
+    if (event.key !== 'Escape') event.stopPropagation();
   }
 
   protected choose() {

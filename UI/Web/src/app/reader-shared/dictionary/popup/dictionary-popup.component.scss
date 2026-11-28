@@ -462,3 +462,73 @@
   line-height: 1.55;
   color: var(--dp-ink-secondary);
 }
+
+// The report control sits last and as quiet as the AI note, pulled back by its own padding like the choice button
+.dp-report-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+
+  .dp-meta i {
+    margin-right: 4px;
+  }
+}
+
+.dp-report-btn {
+  margin-left: -12px;
+  color: var(--dp-ink-secondary);
+  font-weight: 500;
+}
+
+.dp-report-link {
+  margin-right: -12px;
+  color: var(--dp-link);
+}
+
+.dp-report-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--dp-divider);
+}
+
+.dp-report-note {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 12px;
+  border: 1px solid var(--dp-divider);
+  border-radius: var(--dp-radius-control);
+  background: transparent;
+  color: var(--dp-ink);
+  font: inherit;
+  // 16px keeps a phone from zooming in when the field takes focus
+  font-size: 16px;
+  resize: vertical;
+
+  &:focus-visible {
+    outline: 3px solid var(--dp-focus);
+    outline-offset: 1px;
+  }
+}
+
+.dp-report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.dp-report-send {
+  background: var(--dp-tint);
+  color: var(--dp-on-tint);
+
+  &:disabled {
+    background: var(--dp-tile);
+    color: var(--dp-ink-secondary);
+    cursor: default;
+  }
+}

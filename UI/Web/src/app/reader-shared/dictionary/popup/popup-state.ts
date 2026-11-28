@@ -21,6 +21,14 @@ export interface DictionaryPopupView {
   openGroup: string | null;
   /** The entry is the tapped word on a page whose series is known, so a reading can be saved for it */
   canChoose: boolean;
+  /** Where reporting stands for the entry's spot. Null when the entry can't be reported, such as a phrase */
+  report?: PopupReportState | null;
 }
+
+/**
+ * `ready` offers the report form, `reported` means the user already has an open report for the spot, and the others
+ * follow a report sent from this popup
+ */
+export type PopupReportState = 'ready' | 'reported' | 'sending' | 'sent' | 'failed';
 
 export type DictionaryPopupMode = 'popover' | 'sheet';

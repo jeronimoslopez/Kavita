@@ -67,6 +67,7 @@ export enum SettingsTabId {
   ReadingProfiles = 'reading-profiles',
   Font = 'font',
   Yomitan = 'yomitan',
+  WordReports = 'word-reports',
   Clients = 'clients',
   Theme = 'theme',
   Devices = 'devices',
@@ -256,6 +257,7 @@ export class PreferenceNavComponent implements AfterViewInit {
           new SideNavItem(SettingsTabId.Theme),
           new SideNavItem(SettingsTabId.Font),
           new SideNavItem(SettingsTabId.Yomitan),
+          new SideNavItem(SettingsTabId.WordReports),
           new SideNavItem(SettingsTabId.Devices),
           new SideNavItem(SettingsTabId.RemapRules, [], undefined, [Role.ReadOnly]),
         ]

@@ -458,5 +458,146 @@ describe('DictionaryPopupComponent', () => {
       const el = await show(withReadings(readings({source: 'series'}), {canChoose: true}));
       expect(q(el, 'popup-use-reading')).not.toBeNull();
     });
+
+    describe('report form', () => {
+      /** One state for every view, as the controller keeps it while the entry stays open */
+      const state: DictionaryPopupState = {kind: 'result', result: result({readings: readings()})};
+      const at = (extra: Partial<DictionaryPopupView>) => show(view(state, extra));
+      const kind = (el: HTMLElement, k: string) => all(el, 'popup-report-kind').find(b => b.dataset['kind'] === k)!;
+
+      async function openForm(extra: Partial<DictionaryPopupView> = {}) {
+        const el = await at({report: 'ready', ...extra});
+        q(el, 'popup-report')!.dispatchEvent(new MouseEvent('click'));
+        await fixture.whenStable();
+        return el;
+      }
+
+      it('shows no report control on an entry that cannot be reported', async () => {
+        expect(q(await at({}), 'popup-report')).toBeNull();
+        expect(q(await at({report: null}), 'popup-report')).toBeNull();
+      });
+
+      it('shows a quiet flag with a label, and opens the form in the popup', async () => {
+        const el = await at({report: 'ready'});
+        const flag = q(el, 'popup-report') as HTMLElement;
+        expect(flag.getAttribute('aria-label')).toBe(strings['report-label']);
+        expect(flag.querySelector('.fa-flag')).not.toBeNull();
+        expect(q(el, 'popup-report-form')).toBeNull();
+
+        flag.click();
+        await fixture.whenStable();
+        expect(q(el, 'popup-report-form')).not.toBeNull();
+        expect(all(el, 'popup-report-kind').map(b => text(b))).toEqual([strings['report-kind-reading'],
+          strings['report-kind-split'], strings['report-kind-definition'], strings['report-kind-order'],
+          strings['report-kind-other']]);
+        expect((q(el, 'popup-report-send') as HTMLButtonElement).disabled).toBe(true);
+      });
+
+      it('offers the groups readings only for a reading or an order report', async () => {
+        const el = await openForm();
+        expect(all(el, 'popup-report-expected')).toHaveLength(0);
+
+        kind(el, 'reading').click();
+        await fixture.whenStable();
+        expect(all(el, 'popup-report-expected').map(b => text(b))).toEqual(['からい', 'つらい', 'づらい']);
+
+        kind(el, 'split').click();
+        await fixture.whenStable();
+        expect(all(el, 'popup-report-expected')).toHaveLength(0);
+      });
+
+      it('sends the kind, the picked reading, the trimmed note and the open tab', async () => {
+        const el = await openForm({openGroup: '200:つらい'});
+        const sent: unknown[] = [];
+        fixture.componentInstance.report.subscribe(r => sent.push(r));
+
+        kind(el, 'order').click();
+        await fixture.whenStable();
+        all(el, 'popup-report-expected')[0].click();
+        const note = q(el, 'popup-report-note') as HTMLTextAreaElement;
+        note.value = '  からい first  ';
+        note.dispatchEvent(new Event('input'));
+        await fixture.whenStable();
+        (q(el, 'popup-report-send') as HTMLElement).click();
+
+        expect(sent).toEqual([{kind: 'order', note: 'からい first', expected: 'からい', shown: 1}]);
+      });
+
+      it('refuses a note over the limit', async () => {
+        const el = await openForm();
+        kind(el, 'other').click();
+        const note = q(el, 'popup-report-note') as HTMLTextAreaElement;
+        note.value = 'あ'.repeat(1001);
+        note.dispatchEvent(new Event('input'));
+        await fixture.whenStable();
+
+        expect(q(el, 'popup-report-too-long')?.textContent).toContain(strings['report-note-too-long']);
+        expect((q(el, 'popup-report-send') as HTMLButtonElement).disabled).toBe(true);
+      });
+
+      it('closes the form on Cancel without sending', async () => {
+        const el = await openForm();
+        const sent: unknown[] = [];
+        fixture.componentInstance.report.subscribe(r => sent.push(r));
+        (q(el, 'popup-report-cancel') as HTMLElement).click();
+        await fixture.whenStable();
+
+        expect(q(el, 'popup-report-form')).toBeNull();
+        expect(q(el, 'popup-report')).not.toBeNull();
+        expect(sent).toEqual([]);
+      });
+
+      it('keeps the form open while sending and after a failure, and thanks the reporter once sent', async () => {
+        let el = await openForm();
+        kind(el, 'split').click();
+        el = await at({report: 'sending'});
+        expect(q(el, 'popup-report-form')).not.toBeNull();
+        expect(text(q(el, 'popup-report-send'))).toBe(strings['report-sending']);
+        expect((q(el, 'popup-report-send') as HTMLButtonElement).disabled).toBe(true);
+
+        el = await at({report: 'failed'});
+        expect(q(el, 'popup-report-failed')?.textContent).toContain(strings['report-failed']);
+        expect((q(el, 'popup-report-send') as HTMLButtonElement).disabled).toBe(false);
+
+        el = await at({report: 'sent'});
+        expect(q(el, 'popup-report-form')).toBeNull();
+        expect(q(el, 'popup-report-sent')?.textContent).toContain(strings['report-sent']);
+        let opened = 0;
+        fixture.componentInstance.openReports.subscribe(() => opened++);
+        (q(el, 'popup-report-list') as HTMLElement).click();
+        expect(opened).toBe(1);
+      });
+
+      it('shows a spot the user already reported as reported', async () => {
+        const el = await at({report: 'reported'});
+        expect(q(el, 'popup-report')).toBeNull();
+        expect(q(el, 'popup-report-reported')?.textContent).toContain(strings['report-reported']);
+        expect(q(el, 'popup-report-list')).not.toBeNull();
+      });
+
+      it('keeps keys typed in the form from reaching the reader, except Escape', async () => {
+        const el = await openForm();
+        const seen: string[] = [];
+        const listener = (e: KeyboardEvent) => seen.push(e.key);
+        document.addEventListener('keydown', listener);
+        document.body.appendChild(el);
+        try {
+          const note = q(el, 'popup-report-note')!;
+          note.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true}));
+          note.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+        } finally {
+          document.removeEventListener('keydown', listener);
+          el.remove();
+        }
+        expect(seen).toEqual(['Escape']);
+      });
+
+      it('closes the form when the popup moves to another entry', async () => {
+        let el = await openForm();
+        expect(q(el, 'popup-report-form')).not.toBeNull();
+        el = await show(view({kind: 'result', result: result({readings: readings()})}, {report: 'ready'}));
+        expect(q(el, 'popup-report-form')).toBeNull();
+      });
+    });
   });
 });
