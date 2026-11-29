@@ -202,6 +202,107 @@ public class DictionaryController(IDictionaryService dictionaryService, IUnitOfW
     }
 
     /// <summary>
+    /// Looks the report's spot up again with the current build, as the reporter would see it, so the fix runner can
+    /// tell whether a fix landed. It changes nothing
+    /// </summary>
+    /// <param name="sameVersion">The fix changes only the resolver or the UI, so no rescan is expected</param>
+    /// <returns>The answer now. 404 with a <see cref="WordReportGoneDto"/> when there's no such report or its spot can't
+    /// be looked up, and 503 while reading.db is being upgraded</returns>
+    [Authorize(Policy = PolicyGroups.AdminPolicy)]
+    [HttpPost("reports/{id:long}/check")]
+    public async Task<ActionResult<WordReportCheckDto>> CheckReport(long id, bool sameVersion = false)
+    {
+        try
+        {
+            var outcome = await dictionaryService.CheckReportAsync(id, sameVersion, HttpContext.RequestAborted);
+            if (outcome == null) return NotFound(NoSuchReport);
+            return outcome.Check == null ? NotFound(outcome.Gone) : Ok(outcome.Check);
+        }
+        catch (ReadingStoreNotReadyException ex)
+        {
+            return NotReady(ex);
+        }
+    }
+
+    /// <summary>
+    /// Moves the report's chapter to the front of the tokenizing queue, its page first. It holds whether the
+    /// library-wide rescan is queued before or after this call
+    /// </summary>
+    /// <returns>Whether the page is waiting to be tokenized now. 404 with a <see cref="WordReportGoneDto"/> when there's
+    /// no such report or its chapter is gone, and 503 while reading.db is being upgraded</returns>
+    [Authorize(Policy = PolicyGroups.AdminPolicy)]
+    [HttpPost("reports/{id:long}/prioritize")]
+    public async Task<ActionResult<WordReportPrioritizeDto>> PrioritizeReport(long id)
+    {
+        try
+        {
+            var outcome = await dictionaryService.PrioritizeReportAsync(id, HttpContext.RequestAborted);
+            if (outcome == null) return NotFound(NoSuchReport);
+            return outcome.Result == null ? NotFound(outcome.Gone) : Ok(outcome.Result);
+        }
+        catch (ReadingStoreNotReadyException ex)
+        {
+            return NotReady(ex);
+        }
+    }
+
+    /// <summary>
+    /// How many of the user's own reports were resolved since the user last saw them, and how many of other users'
+    /// reports were fixed since the user last opened Word Reports
+    /// </summary>
+    /// <returns>503 while reading.db is being upgraded</returns>
+    [HttpGet("reports/news")]
+    public async Task<ActionResult<WordReportNewsDto>> GetReportNews()
+    {
+        try
+        {
+            return Ok(await dictionaryService.GetReportNewsAsync(UserId, HttpContext.RequestAborted));
+        }
+        catch (ReadingStoreNotReadyException ex)
+        {
+            return NotReady(ex);
+        }
+    }
+
+    /// <summary>
+    /// Marks the user's resolved reports seen and records that the user opened Word Reports
+    /// </summary>
+    /// <returns>503 while reading.db is being upgraded</returns>
+    [HttpPost("reports/seen")]
+    public async Task<ActionResult> MarkReportsSeen()
+    {
+        try
+        {
+            await dictionaryService.MarkReportsSeenAsync(UserId, HttpContext.RequestAborted);
+            return Ok();
+        }
+        catch (ReadingStoreNotReadyException ex)
+        {
+            return NotReady(ex);
+        }
+    }
+
+    /// <summary>
+    /// Other users' fixed reports, newest first, with the word and the fix but no sentence text
+    /// </summary>
+    /// <returns>503 while reading.db is being upgraded</returns>
+    [HttpGet("reports/fixed")]
+    public async Task<ActionResult<IList<WordReportFixedDto>>> GetFixedReports()
+    {
+        try
+        {
+            return Ok(await dictionaryService.GetFixedReportsAsync(UserId, HttpContext.RequestAborted));
+        }
+        catch (ReadingStoreNotReadyException ex)
+        {
+            return NotReady(ex);
+        }
+    }
+
+    private static readonly WordReportGoneDto NoSuchReport =
+        new(WordReportGoneReason.Report, "There's no report with that id");
+
+    /// <summary>
     /// Moves the chapter and the one after it ahead in the tokenizing and analysis queues. The reader calls this when
     /// the chapter opens
     /// </summary>

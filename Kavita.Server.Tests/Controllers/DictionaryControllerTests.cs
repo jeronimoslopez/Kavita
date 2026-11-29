@@ -355,6 +355,95 @@ public class DictionaryControllerTests
     }
 
     [Fact]
+    public void CheckAndPrioritize_AreAdminOnly_AndNewsSeenAndFixedAreNot()
+    {
+        foreach (var action in new[] { nameof(DictionaryController.CheckReport), nameof(DictionaryController.PrioritizeReport) })
+        {
+            var method = typeof(DictionaryController).GetMethod(action)!;
+            Assert.Contains(method.GetCustomAttributes<AuthorizeAttribute>(), a => a.Policy == PolicyGroups.AdminPolicy);
+            Assert.NotNull(method.GetCustomAttribute<HttpPostAttribute>());
+        }
+
+        foreach (var action in new[] { nameof(DictionaryController.GetReportNews), nameof(DictionaryController.MarkReportsSeen),
+                     nameof(DictionaryController.GetFixedReports) })
+        {
+            Assert.Empty(typeof(DictionaryController).GetMethod(action)!.GetCustomAttributes<AuthorizeAttribute>());
+        }
+    }
+
+    private static readonly WordReportAnswerDto CheckedAnswer =
+        new([new WordReportGroupDto(["またたく"], true, 8110, "to twinkle")], "またたく", ReadingSource.Dictionary, ReadingLevel.Guess);
+
+    [Fact]
+    public async Task CheckReport_AnswersTheCheckOrNotFoundWithTheReason()
+    {
+        var check = new WordReportCheckDto(true, "sidecar=2", CheckedAnswer, true);
+        var gone = new WordReportGoneDto(WordReportGoneReason.Chapter, "The report's chapter has no EPUB file any more");
+        _service.CheckReportAsync(1, true, Arg.Any<CancellationToken>()).Returns(new WordReportCheckOutcome(check, null));
+        _service.CheckReportAsync(2, false, Arg.Any<CancellationToken>()).Returns(new WordReportCheckOutcome(null, gone));
+        _service.CheckReportAsync(3, false, Arg.Any<CancellationToken>()).Returns((WordReportCheckOutcome?) null);
+
+        var admin = CreateController(isAdmin: true);
+        Assert.Same(check, Assert.IsType<OkObjectResult>((await admin.CheckReport(1, sameVersion: true)).Result).Value);
+        Assert.Same(gone, Assert.IsType<NotFoundObjectResult>((await admin.CheckReport(2)).Result).Value);
+        Assert.Equal(WordReportGoneReason.Report,
+            Assert.IsType<WordReportGoneDto>(Assert.IsType<NotFoundObjectResult>((await admin.CheckReport(3)).Result).Value).Reason);
+    }
+
+    [Fact]
+    public async Task PrioritizeReport_AnswersWhetherThePageIsQueuedOrNotFoundWithTheReason()
+    {
+        var notQueued = new WordReportPrioritizeDto(false, "done");
+        var gone = new WordReportGoneDto(WordReportGoneReason.Chapter, "The report's chapter has no EPUB file any more");
+        _service.PrioritizeReportAsync(1, Arg.Any<CancellationToken>()).Returns(new WordReportPrioritizeOutcome(notQueued, null));
+        _service.PrioritizeReportAsync(2, Arg.Any<CancellationToken>()).Returns(new WordReportPrioritizeOutcome(null, gone));
+        _service.PrioritizeReportAsync(3, Arg.Any<CancellationToken>()).Returns((WordReportPrioritizeOutcome?) null);
+
+        var admin = CreateController(isAdmin: true);
+        Assert.Same(notQueued, Assert.IsType<OkObjectResult>((await admin.PrioritizeReport(1)).Result).Value);
+        Assert.Same(gone, Assert.IsType<NotFoundObjectResult>((await admin.PrioritizeReport(2)).Result).Value);
+        Assert.Equal(WordReportGoneReason.Report,
+            Assert.IsType<WordReportGoneDto>(Assert.IsType<NotFoundObjectResult>((await admin.PrioritizeReport(3)).Result).Value).Reason);
+    }
+
+    [Fact]
+    public async Task NewsSeenAndFixed_AreTheCallersOwn()
+    {
+        _service.GetReportNewsAsync(UserId, Arg.Any<CancellationToken>()).Returns(new WordReportNewsDto(1, 2));
+        IList<WordReportFixedDto> fixedList =
+            [new WordReportFixedDto(4, "family", WordReportKind.Reading, "瞬く", "瞬く", "Fixed", "sidecar=2", DateTime.UtcNow)];
+        _service.GetFixedReportsAsync(UserId, Arg.Any<CancellationToken>()).Returns(fixedList);
+
+        var controller = CreateController();
+        Assert.Equal(new WordReportNewsDto(1, 2), Assert.IsType<OkObjectResult>((await controller.GetReportNews()).Result).Value);
+        Assert.IsType<OkResult>(await controller.MarkReportsSeen());
+        Assert.Same(fixedList, Assert.IsType<OkObjectResult>((await controller.GetFixedReports()).Result).Value);
+        await _service.Received(1).MarkReportsSeenAsync(UserId, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task CheckPrioritizeNewsSeenAndFixed_AreUnavailableWhileTheStoreIsUpgraded()
+    {
+        _service.CheckReportAsync(Arg.Any<long>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns<WordReportCheckOutcome?>(_ => throw new ReadingStoreNotReadyException());
+        _service.PrioritizeReportAsync(Arg.Any<long>(), Arg.Any<CancellationToken>())
+            .Returns<WordReportPrioritizeOutcome?>(_ => throw new ReadingStoreNotReadyException());
+        _service.GetReportNewsAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns<WordReportNewsDto>(_ => throw new ReadingStoreNotReadyException());
+        _service.MarkReportsSeenAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(_ => throw new ReadingStoreNotReadyException());
+        _service.GetFixedReportsAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns<IList<WordReportFixedDto>>(_ => throw new ReadingStoreNotReadyException());
+
+        var admin = CreateController(isAdmin: true);
+        Assert.Equal(StatusCodes.Status503ServiceUnavailable, Assert.IsType<ObjectResult>((await admin.CheckReport(1)).Result).StatusCode);
+        Assert.Equal(StatusCodes.Status503ServiceUnavailable, Assert.IsType<ObjectResult>((await admin.PrioritizeReport(1)).Result).StatusCode);
+        Assert.Equal(StatusCodes.Status503ServiceUnavailable, Assert.IsType<ObjectResult>((await admin.GetReportNews()).Result).StatusCode);
+        Assert.Equal(StatusCodes.Status503ServiceUnavailable, Assert.IsType<ObjectResult>(await admin.MarkReportsSeen()).StatusCode);
+        Assert.Equal(StatusCodes.Status503ServiceUnavailable, Assert.IsType<ObjectResult>((await admin.GetFixedReports()).Result).StatusCode);
+    }
+
+    [Fact]
     public void ReportBodies_ReadInCamelCase()
     {
         var request = System.Text.Json.JsonSerializer.Deserialize<WordReportRequestDto>("""

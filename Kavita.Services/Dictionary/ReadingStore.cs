@@ -68,12 +68,28 @@ public class ReadingStore(ReadingDatabase database, TimeProvider? timeProvider =
         """;
 
     /// <summary>
+    /// <c>$priority</c>, or the unit's own priority when a report raised it to <see cref="ReadingPriority.Reported"/>
+    /// or above
+    /// </summary>
+    private const string KeptPriority = "CASE WHEN priority >= $reported THEN priority ELSE $priority END";
+
+    /// <summary>
+    /// Raises one page's or one file's units in any state, for a word report. The unary plus keeps the planner on the
+    /// (kind, manga_file_id, page) key for the same reason as <see cref="RaiseUnitPrioritySql"/>. Public so the tests
+    /// can check the plan
+    /// </summary>
+    public const string RaiseReportedPrioritySql = """
+        UPDATE unit SET priority = $priority, requested_utc = $now
+        WHERE kind = $kind AND manga_file_id = $file AND ($page IS NULL OR page = $page) AND +priority < $priority
+        """;
+
+    /// <summary>
     /// Queues every file's done units whose blocks came from another version, as <see cref="RefreshUnitsSql"/> does
     /// for one file. It reads the done range of ix_unit_queue, which holds every tokenized page, and runs once per
     /// version change. Public so the tests can check the plan
     /// </summary>
-    public const string RefreshAllUnitsSql = """
-        UPDATE unit SET state = 'refresh', attempts = 0, priority = $priority, requested_utc = $now
+    public const string RefreshAllUnitsSql = $"""
+        UPDATE unit SET state = 'refresh', attempts = 0, priority = {KeptPriority}, requested_utc = $now
         WHERE state = 'done' AND kind = $kind
           AND tokenizer_version IS NOT NULL AND tokenizer_version <> '' AND tokenizer_version <> $version
         """;
@@ -288,11 +304,12 @@ public class ReadingStore(ReadingDatabase database, TimeProvider? timeProvider =
         command.Parameters.AddWithValue("$pageCount", pageCount);
         command.Parameters.AddWithValue("$stamp", sourceStamp);
         command.Parameters.AddWithValue("$priority", priority);
+        command.Parameters.AddWithValue("$reported", ReadingPriority.Reported);
         command.Parameters.AddWithValue("$now", Now());
 
         // The recursive CTE yields pages 0 to pageCount - 1, and none when pageCount is 0 or less. WHERE true is how
         // SQLite tells an upsert's ON CONFLICT apart from a join's ON
-        command.CommandText = """
+        command.CommandText = $"""
             DELETE FROM analysis WHERE unit_id IN (
                 SELECT id FROM unit WHERE kind = $kind AND manga_file_id = $file AND page >= $pageCount);
             DELETE FROM reading_mark WHERE unit_id IN (
@@ -304,7 +321,7 @@ public class ReadingStore(ReadingDatabase database, TimeProvider? timeProvider =
             DELETE FROM unit WHERE kind = $kind AND manga_file_id = $file AND page >= $pageCount;
 
             UPDATE unit
-            SET source_stamp = $stamp, state = 'pending', attempts = 0, priority = $priority, requested_utc = $now
+            SET source_stamp = $stamp, state = 'pending', attempts = 0, priority = {KeptPriority}, requested_utc = $now
             WHERE kind = $kind AND manga_file_id = $file AND source_stamp <> $stamp;
 
             WITH RECURSIVE pages(n) AS (
@@ -406,6 +423,7 @@ public class ReadingStore(ReadingDatabase database, TimeProvider? timeProvider =
         command.Parameters.AddWithValue("$kind", Epub);
         command.Parameters.AddWithValue("$version", tokenizerVersion);
         command.Parameters.AddWithValue("$priority", ReadingPriority.Background);
+        command.Parameters.AddWithValue("$reported", ReadingPriority.Reported);
         command.Parameters.AddWithValue("$now", Now());
         return await command.ExecuteNonQueryAsync(ct);
     }
@@ -427,9 +445,14 @@ public class ReadingStore(ReadingDatabase database, TimeProvider? timeProvider =
             mangaFileId = reader.GetInt32(0);
         }
 
+        // A report's raise has done its job once the page is tokenized again
         command.CommandText = """
-            UPDATE unit SET state = 'done', tokenizer_version = $version, blocks = $blocks WHERE id = $unit
+            UPDATE unit SET state = 'done', tokenizer_version = $version, blocks = $blocks,
+                priority = CASE WHEN priority >= $reported THEN $wholeBook ELSE priority END
+            WHERE id = $unit
             """;
+        command.Parameters.AddWithValue("$reported", ReadingPriority.Reported);
+        command.Parameters.AddWithValue("$wholeBook", ReadingPriority.WholeBook);
         command.Parameters.AddWithValue("$version", tokenizerVersion);
         command.Parameters.Add("$blocks", SqliteType.Blob).Value = ReadingBlocks.Encode(blocks);
         await command.ExecuteNonQueryAsync(ct);
@@ -834,7 +857,7 @@ public class ReadingStore(ReadingDatabase database, TimeProvider? timeProvider =
 
     private const string ReportColumns = """
         id, user_id, reporter, created_utc, kind, note, expected, status, resolution, series_id, chapter_id, page, block,
-        s, sub, text, token, answer, shown, versions
+        s, sub, text, token, answer, shown, versions, seen_utc
         """;
 
     public async Task<WordReportDto> AddReportAsync(NewWordReport report, CancellationToken ct = default)
@@ -914,7 +937,7 @@ public class ReadingStore(ReadingDatabase database, TimeProvider? timeProvider =
         await using var connection = await database.OpenConnectionAsync(ct);
         await using var command = connection.CreateCommand();
         command.CommandText = $"""
-            UPDATE report SET status = $status, resolution = $resolution WHERE id = $id
+            UPDATE report SET status = $status, resolution = $resolution, seen_utc = NULL WHERE id = $id
             RETURNING {ReportColumns}
             """;
         command.Parameters.AddWithValue("$id", id);
@@ -936,6 +959,65 @@ public class ReadingStore(ReadingDatabase database, TimeProvider? timeProvider =
         command.Parameters.AddWithValue("$id", id);
         command.Parameters.AddWithValue("$open", WordReportStatus.Open);
         return await command.ExecuteNonQueryAsync(ct) > 0;
+    }
+
+    public async Task<int> CountUnseenResolvedReportsAsync(int userId, CancellationToken ct = default)
+    {
+        await using var connection = await database.OpenConnectionAsync(ct);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT COUNT(*) FROM report
+            WHERE user_id = $user AND status IN ($fixed, $wontFix) AND seen_utc IS NULL
+            """;
+        command.Parameters.AddWithValue("$user", userId);
+        command.Parameters.AddWithValue("$fixed", WordReportStatus.Fixed);
+        command.Parameters.AddWithValue("$wontFix", WordReportStatus.WontFix);
+        return Convert.ToInt32(await command.ExecuteScalarAsync(ct));
+    }
+
+    public async Task<IReadOnlyList<WordReportDto>> GetOthersFixedReportsAsync(int userId, CancellationToken ct = default)
+    {
+        await using var connection = await database.OpenConnectionAsync(ct);
+        await using var command = connection.CreateCommand();
+        command.CommandText = $"""
+            SELECT {ReportColumns} FROM report WHERE user_id <> $user AND status = $fixed ORDER BY id DESC
+            """;
+        command.Parameters.AddWithValue("$user", userId);
+        command.Parameters.AddWithValue("$fixed", WordReportStatus.Fixed);
+
+        var reports = new List<WordReportDto>();
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct)) reports.Add(ReadReport(reader).Report);
+        return reports;
+    }
+
+    public async Task<DateTime?> GetReportsViewedAsync(int userId, CancellationToken ct = default)
+    {
+        await using var connection = await database.OpenConnectionAsync(ct);
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT viewed_utc FROM report_view WHERE user_id = $user";
+        command.Parameters.AddWithValue("$user", userId);
+        return await command.ExecuteScalarAsync(ct) is long ticks ? new DateTime(ticks, DateTimeKind.Utc) : null;
+    }
+
+    public async Task MarkReportsSeenAsync(int userId, CancellationToken ct = default)
+    {
+        await using var connection = await database.OpenConnectionAsync(ct);
+        await using var transaction = BeginWrite(connection);
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
+            UPDATE report SET seen_utc = $now
+            WHERE user_id = $user AND status IN ($fixed, $wontFix) AND seen_utc IS NULL;
+            INSERT INTO report_view (user_id, viewed_utc) VALUES ($user, $now)
+            ON CONFLICT (user_id) DO UPDATE SET viewed_utc = excluded.viewed_utc;
+            """;
+        command.Parameters.AddWithValue("$user", userId);
+        command.Parameters.AddWithValue("$now", Now());
+        command.Parameters.AddWithValue("$fixed", WordReportStatus.Fixed);
+        command.Parameters.AddWithValue("$wontFix", WordReportStatus.WontFix);
+        await command.ExecuteNonQueryAsync(ct);
+        await transaction.CommitAsync(ct);
     }
 
     /// <summary>
@@ -962,7 +1044,7 @@ public class ReadingStore(ReadingDatabase database, TimeProvider? timeProvider =
             Token: JsonSerializer.Deserialize<WordReportTokenDto>(reader.GetString(16), ReadingJson.ReportOptions)!,
             Answer: JsonSerializer.Deserialize<WordReportAnswerDto>(reader.GetString(17), ReadingJson.ReportOptions)!,
             Shown: reader.GetInt32(18),
-            Versions: reader.GetString(19));
+            Versions: reader.GetString(19)) { Seen = !reader.IsDBNull(20) };
         return new StoredWordReport(reader.GetInt32(1), report);
     }
 
@@ -1050,6 +1132,22 @@ public class ReadingStore(ReadingDatabase database, TimeProvider? timeProvider =
         await using var connection = await database.OpenConnectionAsync(ct);
         await using var command = connection.CreateCommand();
         command.CommandText = RaiseUnitPrioritySql;
+        command.Parameters.AddWithValue("$kind", Epub);
+        command.Parameters.AddWithValue("$file", mangaFileId);
+        command.Parameters.AddWithValue("$page", (object?) page ?? DBNull.Value);
+        command.Parameters.AddWithValue("$priority", priority);
+        command.Parameters.AddWithValue("$now", Now());
+        await command.ExecuteNonQueryAsync(ct);
+    }
+
+    public async Task RaiseReportedPriorityAsync(int mangaFileId, int? page, int priority, CancellationToken ct = default)
+    {
+        if (priority < ReadingPriority.Reported)
+            throw new ArgumentOutOfRangeException(nameof(priority), priority, "A report's raise is Reported or above");
+
+        await using var connection = await database.OpenConnectionAsync(ct);
+        await using var command = connection.CreateCommand();
+        command.CommandText = RaiseReportedPrioritySql;
         command.Parameters.AddWithValue("$kind", Epub);
         command.Parameters.AddWithValue("$file", mangaFileId);
         command.Parameters.AddWithValue("$page", (object?) page ?? DBNull.Value);

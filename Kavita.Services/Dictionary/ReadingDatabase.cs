@@ -188,6 +188,19 @@ public class ReadingDatabase
         CREATE INDEX IF NOT EXISTS ix_report_user ON report (user_id, id);
         """;
 
+    /// <summary>
+    /// What version 7 adds. report.seen_utc is when the reporter acknowledged the report's resolution, in UTC ticks,
+    /// and null until then. report_view has a row per user who opened Word Reports, with when they last did, so
+    /// other users' fixes since then can be counted
+    /// </summary>
+    internal const string Version7Schema = """
+        ALTER TABLE report ADD COLUMN seen_utc INTEGER NULL;
+        CREATE TABLE IF NOT EXISTS report_view (
+            user_id INTEGER PRIMARY KEY,
+            viewed_utc INTEGER NOT NULL
+        );
+        """;
+
     private static readonly IReadOnlyList<Func<ReadingDatabase, SqliteConnection, CancellationToken, Task>> Migrations =
     [
         (_, connection, ct) => CreateTablesAsync(connection, ct),
@@ -196,6 +209,7 @@ public class ReadingDatabase
         (_, connection, ct) => AddEntriesAndChoicesAsync(connection, ct),
         (_, connection, ct) => AddBookWordsAsync(connection, ct),
         (_, connection, ct) => AddReportsAsync(connection, ct),
+        (_, connection, ct) => AddReportViewsAsync(connection, ct),
     ];
 
     private readonly string _connectionString;
@@ -339,7 +353,7 @@ public class ReadingDatabase
 
         // A file at version 1 or later holds tokenized books, and the version 2 rewrite or a compaction can take
         // minutes. Callers other than the one that started this are turned away meanwhile instead of waiting. Versions 3
-        // to 6 only add empty tables and a column, so callers wait for them
+        // to 7 only add empty tables and columns, so callers wait for them
         var rewrites = version == 1;
         _rewriting = rewrites || await NeedsVacuumAsync(connection, ct);
         _initDecided.TrySetResult();
@@ -566,6 +580,24 @@ public class ReadingDatabase
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = Version6Schema + "\nPRAGMA user_version = 6;";
+        await command.ExecuteNonQueryAsync(ct);
+        await transaction.CommitAsync(ct);
+    }
+
+    /// <summary>
+    /// Version 7. Adds report.seen_utc, null on every existing report, and an empty report_view, so nothing existing
+    /// is rewritten and the step is one transaction
+    /// </summary>
+    private static async Task AddReportViewsAsync(SqliteConnection connection, CancellationToken ct)
+    {
+        // The version is read again inside the write transaction, so a second process opening the same file can't run
+        // the step twice. That matters here, because ADD COLUMN fails on a column that exists
+        await using var transaction = connection.BeginTransaction(deferred: false);
+        if (await UserVersionAsync(connection, transaction, ct) != 6) return;
+
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = Version7Schema + "\nPRAGMA user_version = 7;";
         await command.ExecuteNonQueryAsync(ct);
         await transaction.CommitAsync(ct);
     }

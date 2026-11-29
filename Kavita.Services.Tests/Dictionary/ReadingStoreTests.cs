@@ -877,6 +877,99 @@ public class ReadingStoreTests : IDisposable
         Assert.Equal(0, await _store.RefreshAllUnitsAsync(NewTokenizer));
     }
 
+    /// <summary>
+    /// File 1 is the reported chapter, with the report on page 1. File 2 is another tokenized book, and file 3 a new
+    /// book still waiting to be tokenized for the first time
+    /// </summary>
+    private async Task GivenReportedLibraryAsync()
+    {
+        var (_, _, plain) = await SeedWordsAsync();
+        await TokenizeFileAsync(1, 3, plain);
+        await TokenizeFileAsync(2, 2, plain);
+        await _store.SeedFileAsync(3, 1, Stamp, ReadingPriority.WholeBook);
+        _time.Advance();
+    }
+
+    private async Task RaiseReportAsync()
+    {
+        await _store.RaiseReportedPriorityAsync(1, null, ReadingPriority.Reported);
+        await _store.RaiseReportedPriorityAsync(1, 1, ReadingPriority.ReportedPage);
+        _time.Advance();
+    }
+
+    /// <returns>Each unit the worker takes, in order, saved at <see cref="NewTokenizer"/></returns>
+    private async Task<List<(int File, int Page)>> DrainQueueAsync()
+    {
+        var order = new List<(int File, int Page)>();
+        while (await _store.GetNextPendingUnitAsync() is { } next)
+        {
+            order.Add(Page(next));
+            Assert.True(await _store.SaveTokenizedUnitAsync(next.Id, next.SourceStamp, NewTokenizer, []));
+        }
+        return order;
+    }
+
+    private static readonly (int File, int Page)[] ReportedFirst = [(1, 1), (1, 0), (1, 2), (3, 0), (2, 0), (2, 1)];
+
+    [Fact]
+    public async Task RaiseReportedPriority_BeforeALibraryRefresh_KeepsTheReportedChapterFirst()
+    {
+        await GivenReportedLibraryAsync();
+
+        await RaiseReportAsync();
+        // The raise doesn't queue a done page by itself
+        Assert.Equal((3, 0), Page(await NextAsync()));
+        Assert.Equal(5, await _store.RefreshAllUnitsAsync(NewTokenizer));
+
+        Assert.Equal(ReportedFirst, await DrainQueueAsync());
+    }
+
+    [Fact]
+    public async Task RaiseReportedPriority_AfterALibraryRefresh_MovesTheReportedChapterFirst()
+    {
+        await GivenReportedLibraryAsync();
+
+        Assert.Equal(5, await _store.RefreshAllUnitsAsync(NewTokenizer));
+        _time.Advance();
+        await RaiseReportAsync();
+
+        Assert.Equal(ReportedFirst, await DrainQueueAsync());
+    }
+
+    [Fact]
+    public async Task RaiseReportedPriority_LastsUntilThePageIsTokenizedAgain()
+    {
+        await GivenReportedLibraryAsync();
+        await RaiseReportAsync();
+
+        // A reseed of the changed file keeps the raise
+        await _store.SeedFileAsync(1, 3, NewStamp, ReadingPriority.WholeBook);
+        Assert.Equal(ReadingPriority.ReportedPage, await PriorityAsync(1, 1));
+        Assert.Equal(ReadingPriority.Reported, await PriorityAsync(1, 0));
+        Assert.Equal(ReadingPriority.ReportedPage, (await NextAsync()).Priority);
+
+        // Tokenizing drops it, so the next library refresh puts the chapter in the background with the rest
+        await DrainQueueAsync();
+        Assert.Equal(ReadingPriority.WholeBook, await PriorityAsync(1, 1));
+        Assert.Equal(6, await _store.RefreshAllUnitsAsync("sidecar=3"));
+        Assert.Equal(6, await ScalarAsync($"SELECT COUNT(*) FROM unit WHERE priority = {ReadingPriority.Background}"));
+    }
+
+    [Fact]
+    public async Task RaiseReportedPriority_NeverLowersAUnitAndRefusesAPriorityBelowReported()
+    {
+        await GivenReportedLibraryAsync();
+        await _store.RaiseReportedPriorityAsync(1, 1, ReadingPriority.ReportedPage);
+
+        await _store.RaiseReportedPriorityAsync(1, null, ReadingPriority.Reported);
+
+        Assert.Equal(ReadingPriority.ReportedPage, await PriorityAsync(1, 1));
+        Assert.Equal(ReadingPriority.Reported, await PriorityAsync(1, 2));
+        Assert.Equal(ReadingPriority.WholeBook, await PriorityAsync(2, 0));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+            _store.RaiseReportedPriorityAsync(1, null, ReadingPriority.OpenChapter));
+    }
+
     #endregion
 
     [Fact]
@@ -2182,6 +2275,55 @@ public class ReadingStoreTests : IDisposable
         Assert.Null(await _store.GetUnitAsync(1, 0));
         Assert.Equal(before, Json(await _store.GetReportsAsync(null, null)));
         Assert.Equal(report.Id, (await _store.GetReportAsync(report.Id))!.Report.Id);
+    }
+
+    [Fact]
+    public async Task Reports_SeenMarksOnlyTheUsersResolvedReportsAndRecordsTheView()
+    {
+        var mineFixed = await _store.AddReportAsync(NewReport(1));
+        var mineWontFix = await _store.AddReportAsync(NewReport(1));
+        var mineOpen = await _store.AddReportAsync(NewReport(1));
+        var theirsFixed = await _store.AddReportAsync(NewReport(2));
+        await _store.UpdateReportAsync(mineFixed.Id, WordReportStatus.Fixed, null);
+        await _store.UpdateReportAsync(mineWontFix.Id, WordReportStatus.WontFix, null);
+        await _store.UpdateReportAsync(theirsFixed.Id, WordReportStatus.Fixed, null);
+
+        Assert.Equal(2, await _store.CountUnseenResolvedReportsAsync(1));
+        Assert.Null(await _store.GetReportsViewedAsync(1));
+        _time.Advance();
+        await _store.MarkReportsSeenAsync(1);
+
+        Assert.Equal(0, await _store.CountUnseenResolvedReportsAsync(1));
+        Assert.Equal(1, await _store.CountUnseenResolvedReportsAsync(2));
+        Assert.Equal(_time.Now.UtcDateTime, await _store.GetReportsViewedAsync(1));
+        Assert.Null(await _store.GetReportsViewedAsync(2));
+        Assert.True((await _store.GetReportAsync(mineFixed.Id))!.Report.Seen);
+        Assert.False((await _store.GetReportAsync(mineOpen.Id))!.Report.Seen);
+        Assert.False((await _store.GetReportAsync(theirsFixed.Id))!.Report.Seen);
+
+        // A later look moves the view time, and a new resolution makes the report news again
+        _time.Advance();
+        await _store.MarkReportsSeenAsync(1);
+        Assert.Equal(_time.Now.UtcDateTime, await _store.GetReportsViewedAsync(1));
+        var reresolved = await _store.UpdateReportAsync(mineFixed.Id, WordReportStatus.WontFix, null);
+        Assert.False(reresolved!.Seen);
+        Assert.Equal(1, await _store.CountUnseenResolvedReportsAsync(1));
+    }
+
+    [Fact]
+    public async Task Reports_OthersFixedLeavesOutTheUsersOwnAndUnfixedOnes()
+    {
+        var mine = await _store.AddReportAsync(NewReport(1));
+        var theirsFixed = await _store.AddReportAsync(NewReport(2));
+        var theirsOpen = await _store.AddReportAsync(NewReport(2));
+        var thirdFixed = await _store.AddReportAsync(NewReport(3));
+        await _store.UpdateReportAsync(mine.Id, WordReportStatus.Fixed, null);
+        await _store.UpdateReportAsync(theirsFixed.Id, WordReportStatus.Fixed, null);
+        await _store.UpdateReportAsync(thirdFixed.Id, WordReportStatus.Fixed, null);
+
+        Assert.Equal([thirdFixed.Id, theirsFixed.Id], (await _store.GetOthersFixedReportsAsync(1)).Select(r => r.Id));
+        Assert.DoesNotContain(theirsOpen.Id, (await _store.GetOthersFixedReportsAsync(1)).Select(r => r.Id));
+        Assert.Equal([thirdFixed.Id, mine.Id], (await _store.GetOthersFixedReportsAsync(2)).Select(r => r.Id));
     }
 
     #endregion

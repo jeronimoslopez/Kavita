@@ -71,6 +71,33 @@ public interface IDictionaryService
     /// <returns>False when there's no report with that id the user can withdraw</returns>
     Task<bool> DeleteReportAsync(int userId, bool isAdmin, long id, CancellationToken ct = default);
     /// <summary>
+    /// <c>POST reports/{id}/check</c>. Looks the report's spot up again as its reporter would, with the reporter's
+    /// saved choices, and compares the tab the popup opens on with the expected reading. It changes nothing
+    /// </summary>
+    /// <param name="sameVersion">The fix changes no tokens, so the answer counts as rescanned on the same version</param>
+    /// <returns>Null when there's no report with that id</returns>
+    Task<WordReportCheckOutcome?> CheckReportAsync(long id, bool sameVersion, CancellationToken ct = default);
+    /// <summary>
+    /// <c>POST reports/{id}/prioritize</c>. Raises the report's page to <c>ReadingPriority.ReportedPage</c> and the
+    /// rest of its chapter to <c>ReadingPriority.Reported</c>, in any state, so they're tokenized first whether a
+    /// library-wide refresh is queued before or after
+    /// </summary>
+    /// <returns>Null when there's no report with that id</returns>
+    Task<WordReportPrioritizeOutcome?> PrioritizeReportAsync(long id, CancellationToken ct = default);
+    /// <summary>
+    /// <c>GET reports/news</c>
+    /// </summary>
+    Task<WordReportNewsDto> GetReportNewsAsync(int userId, CancellationToken ct = default);
+    /// <summary>
+    /// <c>POST reports/seen</c>. Marks the user's resolved reports seen and records that the user opened Word Reports
+    /// </summary>
+    Task MarkReportsSeenAsync(int userId, CancellationToken ct = default);
+    /// <summary>
+    /// <c>GET reports/fixed</c>. Other users' fixed reports, newest fix first, at most
+    /// <c>WordReportLimits.FixedListLength</c>, without their sentence text
+    /// </summary>
+    Task<IList<WordReportFixedDto>> GetFixedReportsAsync(int userId, CancellationToken ct = default);
+    /// <summary>
     /// <c>POST chapter/prioritize</c>, called when a chapter opens. Queues tokenization for it and the next chapter. It
     /// raises their pending analysis to the same priorities, and when <c>DictionaryAnalysisOnOpen</c> is on it also
     /// requests their analysis
