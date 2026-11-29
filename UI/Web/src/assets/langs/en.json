@@ -5164,7 +5164,12 @@
         "report-failed": "The report wasn't sent. Try again in a moment.",
         "report-sent": "Reported, thanks.",
         "report-reported": "You reported this",
-        "report-list": "Your reports"
+        "report-list": "Your reports",
+        "grammar": "Possible grammar",
+        "grammar-hint": "Matched by spelling, so it may not apply here",
+        "grammar-level-N2": "N2",
+        "grammar-level-N1": "N1",
+        "grammar-level-news": "News"
     },
     "word-reports": {
         "description": "Problems you reported with what the dictionary popup showed. A report stays open until it's fixed or set aside, and you can withdraw it while it's open.",

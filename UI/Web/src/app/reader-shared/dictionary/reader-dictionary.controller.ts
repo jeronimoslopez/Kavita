@@ -13,6 +13,7 @@ import {DictionaryService} from '../../_services/dictionary.service';
 import {EVENTS, MessageHubService} from '../../_services/message-hub.service';
 import {enclosingBlock, rangeForBlockOffsets, readBlockText} from './block-text';
 import {EpubHit, locateEpubWord} from './epub-locator';
+import {GrammarPattern, grammarNotes, loadGrammarPatterns} from './grammar';
 import {clearOpenWord, markOpenWord} from './highlight';
 import {carriesSenses, localLookup} from './local-lookup';
 import {DictionaryPopupPresenter, PopupCloseReason} from './popup/dictionary-popup.presenter';
@@ -35,6 +36,11 @@ export const DICTIONARY_WORD_LOCATOR = new InjectionToken<WordLocator>('DICTIONA
 /** Marks the open word in the page */
 export const DICTIONARY_HIGHLIGHTER = new InjectionToken<WordHighlighter>('DICTIONARY_HIGHLIGHTER', {
   factory: () => ({mark: range => markOpenWord(range), clear: () => clearOpenWord()}),
+});
+
+/** Loads the grammar list. A spec replaces it to skip the JSON chunk */
+export const DICTIONARY_GRAMMAR = new InjectionToken<() => Promise<readonly GrammarPattern[]>>('DICTIONARY_GRAMMAR', {
+  factory: () => loadGrammarPatterns,
 });
 
 /**
@@ -75,6 +81,8 @@ interface OpenWord {
   analysisArrived: boolean;
   /** A report sent from this popup, by the key of its spot */
   report: {key: string, state: Extract<PopupReportState, 'sending' | 'sent' | 'failed'>} | null;
+  /** The grammar the tapped word may be part of, or null until the grammar list has loaded */
+  grammar: readonly GrammarPattern[] | null;
 }
 
 /** The pointer-down that closed the popup from outside, and the click it decided about */
@@ -106,6 +114,7 @@ export class ReaderDictionaryController {
   private readonly document = inject(DOCUMENT);
   private readonly account = inject(AccountService);
   private readonly router = inject(Router);
+  private readonly loadGrammar = inject(DICTIONARY_GRAMMAR);
 
   private container: HTMLElement | null = null;
   private vertical: () => boolean = () => false;
@@ -127,6 +136,9 @@ export class ReaderDictionaryController {
   /** Keys of the spots the user has an open report for, or null until the list arrives */
   private reportedSpots: Set<string> | null = null;
   private reportsLoading = false;
+  /** The usable grammar entries, or null until they load */
+  private grammar: readonly GrammarPattern[] | null = null;
+  private grammarLoading = false;
 
   private open: OpenWord | null = null;
   private lookups = new Subscription();
@@ -333,6 +345,7 @@ export class ReaderDictionaryController {
       stack: [{sub: null, phrase: null, range: hit.range, state: {kind: 'loading'}, group: null}],
       analysisArrived: false,
       report: null,
+      grammar: null,
     };
     this.open = open;
     this.highlighter.mark(hit.range);
@@ -350,6 +363,7 @@ export class ReaderDictionaryController {
     // The presenter closes straight away when the word is already off screen
     if (this.open !== open) return;
     this.loadReportedSpots();
+    this.loadGrammarList();
     this.lookUp(open, open.stack[0]);
   }
 
@@ -456,6 +470,29 @@ export class ReaderDictionaryController {
         this.reportsLoading = false;
       },
     });
+  }
+
+  /** Loads the grammar list on the first open, and again on a later open after a failure */
+  private loadGrammarList() {
+    if (this.grammar !== null || this.grammarLoading) return;
+    this.grammarLoading = true;
+    this.loadGrammar().then(patterns => {
+      this.grammarLoading = false;
+      this.grammar = patterns;
+      this.render();
+    }, () => {
+      this.grammarLoading = false;
+    });
+  }
+
+  /** The grammar for the tapped word, worked out once per open from the page's tokens and the block's text */
+  private grammarOf(open: OpenWord): readonly GrammarPattern[] {
+    if (open.grammar !== null) return open.grammar;
+    const block = this.tokens?.blocks.find(b => b.index === open.hit.blockIndex);
+    if (this.grammar === null || open.blockText === null || block === undefined) return [];
+    open.grammar = grammarNotes(this.grammar, open.blockText, block.tokens,
+      block.tokens.findIndex(t => t[0] === open.hit.s));
+    return open.grammar;
   }
 
   private openReports() {
@@ -592,6 +629,7 @@ export class ReaderDictionaryController {
       openGroup: top.group,
       canChoose: top === open.stack[0] && this.tokens?.seriesId !== undefined,
       report: this.reportStateOf(open, top),
+      grammar: top === open.stack[0] ? this.grammarOf(open) : [],
     });
   }
 

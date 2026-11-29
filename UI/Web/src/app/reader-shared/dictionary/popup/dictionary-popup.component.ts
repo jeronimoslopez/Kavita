@@ -164,6 +164,7 @@ export class DictionaryPopupComponent {
     return toHiragana(reading) === toHiragana(result.word.reading) ? null : reading;
   });
   protected readonly hasAi = computed(() => this.aiReading() !== null || this.senses().some(s => s.chosen));
+  protected readonly grammar = computed(() => this.view().grammar ?? []);
   protected readonly label = computed(() => this.word()?.lemma ?? (this.view().surface || null));
 
   protected readonly kinds = REPORT_KINDS;
