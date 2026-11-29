@@ -5204,6 +5204,9 @@
         "news-one": "One of your word reports was resolved. Open Word Reports to see what changed.",
         "news-many": "{{count}} of your word reports were resolved. Open Word Reports to see what changed."
     },
+    "build-check": {
+        "new-version": "A new version of Kavita is ready. Select this to refresh the page."
+    },
     "yomitan-settings": {
         "description": "These are the settings of Yomitan, the pop-up dictionary in the book reader. Changes are saved as you make them and apply to every reader you have open. Turn Yomitan on for a reading profile from the reader's General Settings.",
         "load-error": "Yomitan's settings could not be loaded.",
