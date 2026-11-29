@@ -100,8 +100,8 @@
         }
 
         @if (senses().length > 0) {
-          <ol class="dp-senses" [attr.aria-label]="t('senses')" data-testid="popup-senses">
-            @for (s of senses(); track s.sense.key) {
+          <ol class="dp-senses" [id]="sensesId" [attr.aria-label]="t('senses')" data-testid="popup-senses">
+            @for (s of folded().shown; track s.sense.key) {
               <li class="dp-sense" [attr.data-chosen]="s.chosen || null" [attr.data-key]="s.sense.key"
                   data-testid="sense">
                 <span class="dp-sense-n">{{ s.label }}</span>
@@ -117,6 +117,12 @@
               </li>
             }
           </ol>
+          @if (sensesOpen() || folded().hidden > 0) {
+            <button type="button" class="dp-text-btn dp-more-btn" data-testid="popup-senses-more"
+                    [attr.aria-expanded]="sensesOpen()" [attr.aria-controls]="sensesId" (click)="toggleSenses()">
+              {{ sensesOpen() ? t('show-less') : t('show-more', {count: folded().hidden}) }}
+            </button>
+          }
         } @else if (fromBook()) {
           <p class="dp-no-entry" data-testid="popup-book-word">{{ t('book-word') }}</p>
         } @else {

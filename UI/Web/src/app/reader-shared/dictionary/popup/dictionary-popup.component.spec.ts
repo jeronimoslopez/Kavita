@@ -53,6 +53,13 @@ describe('DictionaryPopupComponent', () => {
 
   const q = (el: HTMLElement, id: string) => el.querySelector(`[data-testid="${id}"]`);
   const all = (el: HTMLElement, id: string) => Array.from(el.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`));
+  const more = (el: HTMLElement) => q(el, 'popup-senses-more') as HTMLButtonElement | null;
+  /** Opens the senses past the fold, so a test can read the whole list */
+  async function expand(el: HTMLElement) {
+    more(el)?.click();
+    await fixture.whenStable();
+    return el;
+  }
 
   it('shows the tapped text and the loading line while the lookup runs', async () => {
     const el = await show(view({kind: 'loading'}));
@@ -80,7 +87,7 @@ describe('DictionaryPopupComponent', () => {
   });
 
   it('lists the senses in dictionary order with no tag or AI note when there is no analysis', async () => {
-    const el = await show(view({kind: 'result', result: result()}));
+    const el = await expand(await show(view({kind: 'result', result: result()})));
     expect(q(el, 'popup-reading')?.textContent).toBe('からい');
     const senses = all(el, 'sense');
     expect(senses.map(s => s.querySelector('.dp-sense-n')?.textContent)).toEqual(['1', '2', '3']);
@@ -95,6 +102,7 @@ describe('DictionaryPopupComponent', () => {
     const el = await show(view({kind: 'result', result: result({
       analysis: {senseKey: '100:2', reading: 'からい', generator: 'claude'},
     })}));
+    await expand(el);
     const senses = all(el, 'sense');
     expect(senses.map(s => s.querySelector('.dp-sense-n')?.textContent)).toEqual(['1', '2', '3']);
     expect(senses.map(s => s.getAttribute('data-key'))).toEqual(['100:2', '100:1', '100:3']);
@@ -110,6 +118,7 @@ describe('DictionaryPopupComponent', () => {
       senses: keys.map(key => ({key, pos: ['adj-i'], gloss: [`gloss ${key}`]})),
       analysis: {senseKey: '1365850:2', reading: null, generator: 'claude'},
     })}));
+    await expand(el);
     const senses = all(el, 'sense');
     expect(senses.map(s => s.querySelector('.dp-sense-n')?.textContent))
       .toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
@@ -253,6 +262,99 @@ describe('DictionaryPopupComponent', () => {
       expect(q(el, 'popup-no-entry')?.textContent).toContain(strings['no-entry']);
       expect(q(el, 'popup-book-word')).toBeNull();
       expect(q(el, 'popup-reading')?.textContent).toBe('すいれい');
+    });
+  });
+
+  describe('show more', () => {
+    const five = [1, 2, 3, 4, 5].map(n => ({key: `100:${n}`, pos: [], gloss: [`gloss ${n}`]}));
+    const labels = (el: HTMLElement) => all(el, 'sense').map(s => s.querySelector('.dp-sense-n')?.textContent);
+    const text = (el: Element | null) => el?.textContent?.replace(/\s+/g, ' ').trim();
+
+    it('has no button for two senses', async () => {
+      const el = await show(view({kind: 'result', result: result({senses: five.slice(0, 2)})}));
+      expect(labels(el)).toEqual(['1', '2']);
+      expect(more(el)).toBeNull();
+    });
+
+    it('shows two of five senses and a button for the other three', async () => {
+      const el = await show(view({kind: 'result', result: result({senses: five})}));
+      expect(labels(el)).toEqual(['1', '2']);
+      const button = more(el)!;
+      expect(text(button)).toBe('Show 3 more');
+      expect(button.localName).toBe('button');
+      expect(button.getAttribute('type')).toBe('button');
+      expect(button.getAttribute('aria-expanded')).toBe('false');
+      expect(button.getAttribute('aria-controls')).toBe(q(el, 'popup-senses')?.id);
+      expect(button.classList.contains('dp-text-btn')).toBe(true);
+    });
+
+    it('shows every sense with its number on Show more, and folds them again on Show less', async () => {
+      const el = await show(view({kind: 'result', result: result({senses: five})}));
+      await expand(el);
+      expect(labels(el)).toEqual(['1', '2', '3', '4', '5']);
+      expect(text(more(el))).toBe(strings['show-less']);
+      expect(more(el)?.getAttribute('aria-expanded')).toBe('true');
+
+      await expand(el);
+      expect(labels(el)).toEqual(['1', '2']);
+      expect(text(more(el))).toBe('Show 3 more');
+      expect(more(el)?.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('stays open when the same entry renders again, and folds for a new word', async () => {
+      const state: DictionaryPopupState = {kind: 'result', result: result({senses: five})};
+      const el = await expand(await show(view(state)));
+      await show(view(state, {grammar: []}));
+      expect(labels(el)).toHaveLength(5);
+
+      await show(view({kind: 'result', result: result({senses: five})}));
+      expect(labels(el)).toEqual(['1', '2']);
+      expect(more(el)?.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('folds when the reader switches reading tab', async () => {
+      const groups: ReadingGroup[] = [
+        {seq: 100, readings: ['からい'], common: true, senses: five, rank: null},
+        {seq: 200, readings: ['つらい'], common: true, senses: five.map(s => ({...s, key: s.key.replace('100', '200')})), rank: null},
+      ];
+      const state: DictionaryPopupState = {kind: 'result', result: result({
+        readings: {level: 'likely', source: 'tokenizer', shown: null, pick: null, bookOnly: false, groups},
+      })};
+      const el = await expand(await show(view(state)));
+      expect(labels(el)).toHaveLength(5);
+
+      await show(view(state, {openGroup: '200:つらい'}));
+      expect(labels(el)).toEqual(['1', '2']);
+      expect(all(el, 'sense').map(s => s.getAttribute('data-key'))).toEqual(['200:1', '200:2']);
+
+      await expand(el);
+      await show(view(state, {openGroup: '100:からい'}));
+      expect(labels(el)).toEqual(['1', '2']);
+    });
+
+    it('folds when the popup moves to a part', async () => {
+      const el = await expand(await show(view({kind: 'result', result: result({senses: five})})));
+      await show(view({kind: 'result', result: result({senses: five})}, {openSub: 0, canGoBack: true}));
+      expect(labels(el)).toEqual(['1', '2']);
+    });
+
+    it('keeps the chosen sense first and visible while folded', async () => {
+      const el = await show(view({kind: 'result', result: result({
+        senses: five, analysis: {senseKey: '100:4', reading: null, generator: 'claude'},
+      })}));
+      const senses = all(el, 'sense');
+      expect(senses.map(s => s.getAttribute('data-key'))).toEqual(['100:4', '100:1']);
+      expect(senses[0].getAttribute('data-chosen')).toBe('true');
+      expect(text(more(el))).toBe('Show 3 more');
+    });
+
+    it('sits between the senses and the grammar', async () => {
+      const el = await show(view({kind: 'result', result: result({senses: five})}, {grammar: [
+        {id: 'mai', level: 'N2', pattern: '～まい', meaning: 'Will not', stems: ['るまい']},
+      ]}));
+      const button = more(el)!;
+      expect(q(el, 'popup-senses')!.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(button.compareDocumentPosition(q(el, 'popup-grammar')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
   });
 
@@ -433,6 +535,7 @@ describe('DictionaryPopupComponent', () => {
     it('lists every sense with the book reading for bookOnly, with no tabs or action', async () => {
       const el = await show(withReadings(
         readings({level: 'certain', source: 'furigana', shown: 'ひりり', bookOnly: true, groups: []}), {canChoose: true}));
+      await expand(el);
       expect(q(el, 'popup-reading')?.textContent).toBe('ひりり');
       expect(keys(el)).toEqual(['100:1', '100:2', '100:3']);
       expect(q(el, 'popup-tabs')).toBeNull();
@@ -441,7 +544,7 @@ describe('DictionaryPopupComponent', () => {
     });
 
     it("shows today's layout for a result without readings", async () => {
-      const el = await show(view({kind: 'result', result: result()}, {canChoose: true}));
+      const el = await expand(await show(view({kind: 'result', result: result()}, {canChoose: true})));
       expect(q(el, 'popup-reading')?.textContent).toBe('からい');
       expect(keys(el)).toEqual(['100:1', '100:2', '100:3']);
       expect(q(el, 'popup-tabs')).toBeNull();
