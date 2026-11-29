@@ -323,10 +323,10 @@ public class ReadingResolverTests
     public static TheoryData<string, ReadingInputs, ReadingsDto, string[]> Cases => new()
     {
         {
-            "a blind token on 瞬く in a rare group gives way to the common group, as a guess from the dictionary",
+            "a blind token on 瞬く in a rare group with no ranks keeps its group, as a guess from the tokenizer",
             Inputs(BlinkGroups, tokenReading: "しばたたく", blind: true),
-            new ReadingsDto(ReadingLevel.Guess, ReadingSource.Dictionary, null, "またたく", false, []),
-            ["またたく", "しばたたく", "めたたく"]
+            new ReadingsDto(ReadingLevel.Guess, ReadingSource.Tokenizer, null, "しばたたく", false, []),
+            ["しばたたく", "またたく", "めたたく"]
         },
         {
             "a bound blind token in a rare group keeps the tokenizer's reading, as a guess",
@@ -335,10 +335,10 @@ public class ReadingResolverTests
             ["ぽん", "ほん"]
         },
         {
-            "the same token unbound gives way to the common group",
+            "the same token unbound and without ranks keeps its rare group too",
             Inputs(BookGroups, tokenReading: "ぽん", blind: true),
-            new ReadingsDto(ReadingLevel.Guess, ReadingSource.Dictionary, null, "ほん", false, []),
-            ["ほん", "ぽん"]
+            new ReadingsDto(ReadingLevel.Guess, ReadingSource.Tokenizer, null, "ぽん", false, []),
+            ["ぽん", "ほん"]
         },
         {
             "a bound blind 杯 read ばい, which no group has, opens on the group with the plain はい, as a guess",
@@ -499,10 +499,10 @@ public class ReadingResolverTests
             ["もぐる", "くぐる"]
         },
         {
-            "ranks within five times leave 分's blind rare ふん to the common group rule",
+            "ranks within five times keep 分's blind rare ふん first, whatever JMdict marks common",
             Inputs(MinuteGroups, tokenReading: "ふん", blind: true),
-            new ReadingsDto(ReadingLevel.Guess, ReadingSource.Dictionary, null, "ぶん", false, []),
-            ["ぶん", "ふん"]
+            new ReadingsDto(ReadingLevel.Guess, ReadingSource.Tokenizer, null, "ふん", false, []),
+            ["ふん", "ぶん"]
         },
         {
             "ranks within five times keep 分's blind common ぶん from the tokenizer",
@@ -779,8 +779,9 @@ public class ReadingResolverTests
     public void ForToken_OfBlinkAfterAParticleIsNotBound()
     {
         var block = BlinkBlock(blind: [2]);
+        var ranked = Blink with { Entries = [BlinkEntries[0] with { Rank = 80172 }, BlinkEntries[1] with { Rank = 8110 }, BlinkEntries[2]] };
 
-        var result = ReadingResolver.Resolve(ReadingResolver.ForToken(block, block.Tokens[2] with { R = "しばたたい" }, Blink, null, null));
+        var result = ReadingResolver.Resolve(ReadingResolver.ForToken(block, block.Tokens[2] with { R = "しばたたい" }, ranked, null, null));
 
         Assert.Equal((ReadingLevel.Guess, ReadingSource.Dictionary, "またたく"), (result.Level, result.Source, result.Pick));
     }
