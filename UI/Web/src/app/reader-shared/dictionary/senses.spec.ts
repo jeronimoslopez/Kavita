@@ -1,4 +1,27 @@
-import {orderSenses} from './senses';
+import {foldSenses, orderSenses} from './senses';
+
+describe('foldSenses', () => {
+  const list = (n: number, chosen = -1) => Array.from({length: n}, (_s, i) => ({label: i + 1, chosen: i === chosen}));
+
+  it('shows a list of two or fewer whole and hides nothing', () => {
+    for (const n of [0, 1, 2]) {
+      expect(foldSenses(list(n), false)).toEqual({shown: list(n), hidden: 0});
+    }
+  });
+
+  it('shows the first two of a longer list while folded and every sense while open', () => {
+    const folded = foldSenses(list(5), false);
+    expect(folded.shown.map(s => s.label)).toEqual([1, 2]);
+    expect(folded.hidden).toBe(3);
+    expect(foldSenses(list(5), true)).toEqual({shown: list(5), hidden: 0});
+  });
+
+  it('keeps a chosen sense past the fold visible', () => {
+    const folded = foldSenses(list(5, 3), false);
+    expect(folded.shown.map(s => s.label)).toEqual([1, 2, 4]);
+    expect(folded.hidden).toBe(2);
+  });
+});
 
 const senses = [
   {key: '1000004:1', pos: ['n'], gloss: ['taking turns']},

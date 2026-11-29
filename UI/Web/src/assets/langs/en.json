@@ -5132,6 +5132,8 @@
         "back": "Back",
         "senses": "Senses",
         "used-here": "Used here",
+        "show-more": "Show {{count}} more",
+        "show-less": "Show less",
         "parts": "Parts",
         "part-of": "Part of",
         "no-entry": "No dictionary entry for this word",

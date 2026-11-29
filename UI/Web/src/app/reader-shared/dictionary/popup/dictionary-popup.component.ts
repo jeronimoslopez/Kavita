@@ -15,7 +15,7 @@ import {
 } from '@angular/core';
 import {TranslocoDirective} from '@jsverse/transloco';
 import {posLabels} from '../pos';
-import {orderSenses} from '../senses';
+import {foldSenses, orderSenses} from '../senses';
 import {toHiragana} from '../furigana';
 import {groupKey} from '../readings';
 import {DictionaryPopupMode, DictionaryPopupView} from './popup-state';
@@ -148,6 +148,16 @@ export class DictionaryPopupComponent {
     }));
   });
   /**
+   * The senses list on show, which is new for every entry the popup opens and for every tab. A word, a part and a
+   * phrase each come as their own state, and Back brings back the earlier one
+   */
+  private readonly sensesList = computed(() => ({state: this.state(), group: this.selectedKey()}));
+  /** The senses list the reader opened past the fold. Any other list shows folded */
+  private readonly openList = signal<object | null>(null);
+  protected readonly sensesOpen = computed(() => this.openList() === this.sensesList());
+  protected readonly folded = computed(() => foldSenses(this.senses(), this.sensesOpen()));
+  protected readonly sensesId = `dp-senses-${nextFormId++}`;
+  /**
    * A word with no senses and no groups whose reading the book's furigana or the book's or series' book words give,
    * such as a name the book marks, which the popup calls a word from this book in place of "no dictionary entry"
    */
@@ -235,6 +245,10 @@ export class DictionaryPopupComponent {
   /** Keys typed in the form stay in it, so the reader's key binds don't turn the page */
   protected keepKey(event: KeyboardEvent) {
     if (event.key !== 'Escape') event.stopPropagation();
+  }
+
+  protected toggleSenses() {
+    this.openList.set(this.sensesOpen() ? null : this.sensesList());
   }
 
   protected choose() {

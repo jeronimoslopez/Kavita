@@ -31,3 +31,21 @@ export function orderSenses(senses: readonly Sense[],
   const ordered = at < 0 ? listed : [{...listed[at], chosen: true}, ...listed.filter((_s, i) => i !== at)];
   return ordered.map((s, i) => ({...s, label: i + 1}));
 }
+
+/** How many senses a folded list shows */
+export const FOLDED_SENSES = 2;
+
+export interface FoldedSenses<T> {
+  shown: T[];
+  /** How many senses the fold hides, 0 when the list is open or short enough to show whole */
+  hidden: number;
+}
+
+/**
+ * The senses a list shows while folded, the first FOLDED_SENSES and any chosen sense after them, or every sense
+ * while open. A chosen sense never hides, so a pick past the fold stays visible
+ */
+export function foldSenses<T extends Pick<OrderedSense, 'chosen'>>(senses: readonly T[], open: boolean): FoldedSenses<T> {
+  const shown = open ? [...senses] : senses.filter((s, i) => i < FOLDED_SENSES || s.chosen);
+  return {shown, hidden: senses.length - shown.length};
+}
