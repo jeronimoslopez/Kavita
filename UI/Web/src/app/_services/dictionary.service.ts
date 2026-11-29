@@ -7,6 +7,8 @@ import {
   EpubPageTokens,
   ReadingChoiceRequest,
   WordReport,
+  WordReportFixed,
+  WordReportNews,
   WordReportRequest,
   WordReportStatus,
 } from '../_models/dictionary/dictionary';
@@ -57,7 +59,22 @@ export class DictionaryService {
     return this.httpClient.delete(this.baseUrl + `dictionary/reports/${id}`);
   }
 
-  /** Call when a chapter opens, so it and the next chapter are tokenized first */
+  /** How many of the user's reports were resolved unseen, and how many of other users' were fixed since the last look */
+  getReportNews() {
+    return this.httpClient.get<WordReportNews>(this.baseUrl + 'dictionary/reports/news');
+  }
+
+  /** Marks the user's resolved reports seen and records that the user opened Word Reports */
+  markReportsSeen() {
+    return this.httpClient.post(this.baseUrl + 'dictionary/reports/seen', {});
+  }
+
+  /** Other users' fixed reports, newest first, without their sentences */
+  getFixedReports() {
+    return this.httpClient.get<WordReportFixed[]>(this.baseUrl + 'dictionary/reports/fixed');
+  }
+
+    /** Call when a chapter opens, so it and the next chapter are tokenized first */
   prioritizeChapter(chapterId: number) {
     return this.httpClient.post(this.baseUrl + 'dictionary/chapter/prioritize?chapterId=' + chapterId, {});
   }

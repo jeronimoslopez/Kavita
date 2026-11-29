@@ -76,6 +76,22 @@ describe('DictionaryService', () => {
     await withdrawn;
   });
 
+  it('reads the report news and the fixed list, and posts that the reports were seen', async () => {
+    const news = firstValueFrom(service.getReportNews());
+    http.expectOne(r => r.method === 'GET' && r.url === environment.apiUrl + 'dictionary/reports/news').flush({mine: 1, others: 2});
+    expect(await news).toEqual({mine: 1, others: 2});
+
+    const fixed = firstValueFrom(service.getFixedReports());
+    http.expectOne(r => r.method === 'GET' && r.url === environment.apiUrl + 'dictionary/reports/fixed').flush([]);
+    expect(await fixed).toEqual([]);
+
+    const seen = firstValueFrom(service.markReportsSeen());
+    const req = http.expectOne(environment.apiUrl + 'dictionary/reports/seen');
+    expect(req.request.method).toBe('POST');
+    req.flush(null);
+    await seen;
+  });
+
   it('clears a reading choice with a DELETE naming the series and word', async () => {
     const done = firstValueFrom(service.clearReadingChoice(3, 9));
 

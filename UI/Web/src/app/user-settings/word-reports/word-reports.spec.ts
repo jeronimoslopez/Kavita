@@ -1,5 +1,5 @@
 import {WordReport} from '../../_models/dictionary/dictionary';
-import {sentenceParts, shownReading} from './word-reports';
+import {beforeAndAfter, isNewlyResolved, sentenceParts, shownReading} from './word-reports';
 
 describe('word report helpers', () => {
   it('cuts the block text down to the sentence around the word', () => {
@@ -32,5 +32,34 @@ describe('word report helpers', () => {
     };
     expect(shownReading({answer, shown: 1} as unknown as WordReport)).toBe('しばたたく');
     expect(shownReading({answer: {...answer, groups: []}, shown: 0} as unknown as WordReport)).toBe('またたく');
+  });
+
+  const answer: WordReport['answer'] = {
+    groups: [{readings: ['しばたたく', 'しばたく'], common: false, rank: 80172, gloss: 'to blink'},
+      {readings: ['またたく'], common: true, rank: 8110, gloss: 'to twinkle'}],
+    pick: 'しばたたく', source: 'tokenizer', level: 'guess',
+  };
+  const fixedReport = (overrides: Partial<WordReport>) =>
+    ({status: 'fixed', expected: 'またたく', answer, seen: false, ...overrides}) as WordReport;
+
+  it('gives a fixed report the first reading it opened on and the expected one', () => {
+    expect(beforeAndAfter(fixedReport({}))).toEqual({before: 'しばたたく', after: 'またたく'});
+    expect(beforeAndAfter(fixedReport({answer: {...answer, groups: [], pick: 'しばたく'}}))).toEqual({before: 'しばたく', after: 'またたく'});
+  });
+
+  it('gives no before and after without the data or before the report is fixed', () => {
+    expect(beforeAndAfter(fixedReport({expected: null}))).toBeNull();
+    expect(beforeAndAfter(fixedReport({status: 'wontfix'}))).toBeNull();
+    expect(beforeAndAfter(fixedReport({status: 'open'}))).toBeNull();
+    expect(beforeAndAfter(fixedReport({answer: {...answer, groups: [], pick: null}}))).toBeNull();
+    expect(beforeAndAfter(fixedReport({expected: 'しばたたく'}))).toBeNull();
+  });
+
+  it('calls a resolved report new until it is seen', () => {
+    expect(isNewlyResolved(fixedReport({}))).toBe(true);
+    expect(isNewlyResolved(fixedReport({status: 'wontfix'}))).toBe(true);
+    expect(isNewlyResolved(fixedReport({seen: true}))).toBe(false);
+    expect(isNewlyResolved(fixedReport({status: 'open'}))).toBe(false);
+    expect(isNewlyResolved(fixedReport({status: 'proposed'}))).toBe(false);
   });
 });

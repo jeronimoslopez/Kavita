@@ -30,6 +30,7 @@ import {KeyBindService} from "../../_services/key-bind.service";
 import {KeyBindTarget} from "../../_models/preferences/preferences";
 import {BreakpointService} from "../../_services/breakpoint.service";
 import {KavitaPlusAuditService} from "../../_services/kavitaplus-audit.service";
+import {WordReportNewsService} from "../../user-settings/word-reports/word-report-news.service";
 
 export enum SettingsTabId {
 
@@ -152,6 +153,7 @@ export class PreferenceNavComponent implements AfterViewInit {
   private readonly keyBindService = inject(KeyBindService);
   protected readonly breakpointService = inject(BreakpointService);
   protected readonly kavitaplusAuditService = inject(KavitaPlusAuditService);
+  private readonly wordReportNews = inject(WordReportNewsService);
 
   readonly hasValidLicense$ = toObservable(this.licenseService.hasActiveLicense);
 
@@ -257,7 +259,7 @@ export class PreferenceNavComponent implements AfterViewInit {
           new SideNavItem(SettingsTabId.Theme),
           new SideNavItem(SettingsTabId.Font),
           new SideNavItem(SettingsTabId.Yomitan),
-          new SideNavItem(SettingsTabId.WordReports),
+          new SideNavItem(SettingsTabId.WordReports, [], this.wordReportNews.count),
           new SideNavItem(SettingsTabId.Devices),
           new SideNavItem(SettingsTabId.RemapRules, [], undefined, [Role.ReadOnly]),
         ]

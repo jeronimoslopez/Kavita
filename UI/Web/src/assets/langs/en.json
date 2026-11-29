@@ -5191,7 +5191,18 @@
         "resolution-ref": "Ref",
         "resolution-version": "Version",
         "withdraw": "Withdraw",
-        "withdraw-failed": "The report couldn't be withdrawn."
+        "withdraw-failed": "The report couldn't be withdrawn.",
+        "new": "New",
+        "before": "Before",
+        "after": "After",
+        "fixed-for-others": "Fixed for others",
+        "fixed-for-others-description": "Words other readers reported that are fixed now. They may read the same for you.",
+        "fixed-for-others-label": "Reports other readers sent that are fixed",
+        "fixed-for-others-empty": "Nothing fixed for other readers yet.",
+        "fixed-for-others-failed": "The fixes for other readers couldn't be loaded.",
+        "fixed-by": "Reported by {{name}}",
+        "news-one": "One of your word reports was resolved. Open Word Reports to see what changed.",
+        "news-many": "{{count}} of your word reports were resolved. Open Word Reports to see what changed."
     },
     "yomitan-settings": {
         "description": "These are the settings of Yomitan, the pop-up dictionary in the book reader. Changes are saved as you make them and apply to every reader you have open. Turn Yomitan on for a reading profile from the reader's General Settings.",

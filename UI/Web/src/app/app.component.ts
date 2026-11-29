@@ -30,6 +30,7 @@ import {LocalizationService} from "./_services/localization.service";
 import {BreakpointService} from "./_services/breakpoint.service";
 import {KeyBindService} from "./_services/key-bind.service";
 import {KeyBindTarget} from "./_models/preferences/preferences";
+import {WordReportNewsService} from "./user-settings/word-reports/word-report-news.service";
 
 @Component({
     selector: 'app-root',
@@ -57,6 +58,7 @@ export class AppComponent implements OnInit {
   private readonly localizationService = inject(LocalizationService);
   private readonly ngbCanvasConfig = inject(NgbOffcanvasConfig);
   private readonly keyBindService = inject(KeyBindService);
+  private readonly wordReportNewsService = inject(WordReportNewsService); // Needs to be injected to run background job
 
   transitionState = computed(() => this.accountService.userPreferences()?.noTransitions ?? false);
 

@@ -1,14 +1,16 @@
 import {ChangeDetectionStrategy, Component, computed, inject, OnInit, signal} from '@angular/core';
 import {DatePipe} from '@angular/common';
 import {TranslocoDirective} from '@jsverse/transloco';
-import {WordReport} from '../../_models/dictionary/dictionary';
+import {WordReport, WordReportFixed} from '../../_models/dictionary/dictionary';
 import {AccountService} from '../../_services/account.service';
 import {DictionaryService} from '../../_services/dictionary.service';
-import {sentenceParts, shownReading} from './word-reports';
+import {beforeAndAfter, isNewlyResolved, sentenceParts, shownReading} from './word-reports';
+import {WordReportNewsService} from './word-report-news.service';
 
 /**
  * The settings section that lists word reports sent from the dictionary popup, the user's own or, for an admin,
- * everyone's, with a way to withdraw an open one
+ * everyone's, with a way to withdraw an open one, and the fixes other users' reports led to. Opening it marks the
+ * user's resolved reports seen
  */
 @Component({
   selector: 'app-word-reports',
@@ -21,6 +23,7 @@ export class WordReportsComponent implements OnInit {
 
   private readonly dictionary = inject(DictionaryService);
   private readonly account = inject(AccountService);
+  private readonly news = inject(WordReportNewsService);
 
   protected readonly isAdmin = this.account.hasAdminRole;
   protected readonly loading = signal(true);
@@ -31,14 +34,22 @@ export class WordReportsComponent implements OnInit {
   /** The report whose withdrawal failed last, or null */
   protected readonly withdrawFailed = signal<number | null>(null);
 
+  /** Other users' fixed reports, or null until they load */
+  protected readonly fixedForOthers = signal<WordReportFixed[] | null>(null);
+  protected readonly fixedFailed = signal(false);
+  private markedSeen = false;
+
   protected readonly rows = computed(() => this.reports().map(report => ({
     report,
     sentence: sentenceParts(report.text),
     shown: shownReading(report),
+    change: beforeAndAfter(report),
+    isNew: isNewlyResolved(report),
   })));
 
   ngOnInit(): void {
     this.load();
+    this.loadFixedForOthers();
   }
 
   protected load() {
@@ -48,11 +59,23 @@ export class WordReportsComponent implements OnInit {
       next: reports => {
         this.reports.set(reports);
         this.loading.set(false);
+        // Only once the list shows what changed, so a list that failed to load leaves the news for next time
+        if (!this.markedSeen) {
+          this.markedSeen = true;
+          this.news.seen();
+        }
       },
       error: () => {
         this.loadFailed.set(true);
         this.loading.set(false);
       },
+    });
+  }
+
+  private loadFixedForOthers() {
+    this.dictionary.getFixedReports().subscribe({
+      next: reports => this.fixedForOthers.set(reports),
+      error: () => this.fixedFailed.set(true),
     });
   }
 

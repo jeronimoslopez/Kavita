@@ -17,6 +17,9 @@
         <li class="wr-item" data-testid="report" [attr.data-status]="r.status">
           <div class="wr-head">
             <span class="wr-status" [attr.data-status]="r.status" data-testid="report-status">{{ t('status-' + r.status) }}</span>
+            @if (row.isNew) {
+              <span class="wr-new" data-testid="report-new">{{ t('new') }}</span>
+            }
             <span class="wr-kind" data-testid="report-kind">{{ t('kind-' + r.kind) }}</span>
             <time class="wr-date text-muted" [attr.datetime]="r.createdAt">{{ r.createdAt | date: 'medium' }}</time>
             @if (isAdmin()) {
@@ -40,6 +43,12 @@
             @if (r.note; as note) {
               <dt>{{ t('note') }}</dt>
               <dd class="wr-note" data-testid="report-note">{{ note }}</dd>
+            }
+            @if (row.change; as change) {
+              <dt>{{ t('before') }}</dt>
+              <dd lang="ja" data-testid="report-before">{{ change.before }}</dd>
+              <dt>{{ t('after') }}</dt>
+              <dd lang="ja" data-testid="report-after">{{ change.after }}</dd>
             }
             @if (r.resolution; as resolution) {
               <dt>{{ t('resolution') }}</dt>
@@ -73,4 +82,41 @@
       }
     </ul>
   }
+
+  <section class="wr-others" data-testid="fixed-for-others">
+    <h3 class="wr-others-title">{{ t('fixed-for-others') }}</h3>
+    <p class="text-muted">{{ t('fixed-for-others-description') }}</p>
+    @if (fixedFailed()) {
+      <p class="text-danger" role="alert" data-testid="fixed-failed">{{ t('fixed-for-others-failed') }}</p>
+    } @else if (fixedForOthers(); as fixedList) {
+      @if (fixedList.length === 0) {
+        <p class="text-muted" data-testid="fixed-empty">{{ t('fixed-for-others-empty') }}</p>
+      } @else {
+        <ul class="wr-list" [attr.aria-label]="t('fixed-for-others-label')">
+          @for (f of fixedList; track f.id) {
+            <li class="wr-item" data-testid="fixed">
+              <div class="wr-head">
+                <span class="wr-word-title" lang="ja" data-testid="fixed-word">{{ f.surface }}@if (f.lemma !== f.surface) {<span class="text-muted"> ({{ f.lemma }})</span>}</span>
+                <span class="wr-kind" data-testid="fixed-kind">{{ t('kind-' + f.kind) }}</span>
+                <time class="wr-date text-muted" [attr.datetime]="f.fixedAt">{{ f.fixedAt | date: 'medium' }}</time>
+                <span class="wr-reporter text-muted" data-testid="fixed-reporter">{{ t('fixed-by', {name: f.reporter}) }}</span>
+              </div>
+              @if (f.note || f.version) {
+                <dl class="wr-facts">
+                  @if (f.note) {
+                    <dt>{{ t('resolution') }}</dt>
+                    <dd class="wr-note" data-testid="fixed-note">{{ f.note }}</dd>
+                  }
+                  @if (f.version) {
+                    <dt>{{ t('resolution-version') }}</dt>
+                    <dd data-testid="fixed-version">{{ f.version }}</dd>
+                  }
+                </dl>
+              }
+            </li>
+          }
+        </ul>
+      }
+    }
+  </section>
 </ng-container>
