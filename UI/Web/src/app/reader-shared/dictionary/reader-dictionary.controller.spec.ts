@@ -588,7 +588,7 @@ describe('ReaderDictionaryController', () => {
         id: 1, app: 'kavita', createdAt: '2026-11-29T08:30:00Z', reporter, kind: 'reading', note: null, expected: null,
         status: 'open', resolution: null, where, text: {text: '', s: 0, e: 0},
         token: {surface: '', lemma: '', pos: '', reading: null, blind: false, marked: false},
-        answer: {groups: [], pick: null, source: 'dictionary', level: 'certain'}, shown: 0, versions: '',
+        answer: {groups: [], pick: null, source: 'dictionary', level: 'certain'}, shown: 0, versions: '', seen: false,
       };
     }
 

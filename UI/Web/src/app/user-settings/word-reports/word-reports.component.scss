@@ -91,3 +91,24 @@
   align-items: center;
   gap: 8px;
 }
+
+.wr-new {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary-color) 35%, transparent);
+  font-weight: 700;
+}
+
+.wr-others {
+  margin-top: 32px;
+}
+
+.wr-others-title {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.wr-word-title {
+  font-size: 18px;
+  font-weight: 700;
+}

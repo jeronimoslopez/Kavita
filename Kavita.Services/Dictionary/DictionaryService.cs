@@ -277,10 +277,7 @@ public class DictionaryService(ILogger<DictionaryService> logger, IUnitOfWork un
             new WordReportTextDto(block.Text, target.S, target.E),
             new WordReportTokenDto(Slice(block.Text, target.S, target.E), lookup.Word.Lemma, lookup.Word.Pos, target.R,
                 lookup.Blind, block.Ruby.Any(r => r.S < target.E && target.S < r.E)),
-            new WordReportAnswerDto(
-                readings.Groups.Select(g => new WordReportGroupDto(g.Readings.ToList(), g.Common, g.Rank,
-                    g.Senses.Count == 0 ? string.Empty : string.Join("; ", g.Senses[0].Gloss))).ToList(),
-                readings.Pick, readings.Source, readings.Level),
+            ToReportAnswer(readings),
             request.Shown, unit.TokenizerVersion ?? string.Empty), ct);
 
         logger.LogInformation("[DictionaryService] User {UserId} sent word report {ReportId} of kind {Kind}", userId,
@@ -318,6 +315,111 @@ public class DictionaryService(ILogger<DictionaryService> logger, IUnitOfWork un
             throw new KavitaException("Only an open report can be withdrawn");
         return true;
     }
+
+    public async Task<WordReportCheckOutcome?> CheckReportAsync(long id, bool sameVersion, CancellationToken ct = default)
+    {
+        var stored = await readingStore.GetReportAsync(id, ct);
+        if (stored == null) return null;
+        var report = stored.Report;
+        var where = report.Where;
+
+        var file = await GetEpubFileAsync(where.ChapterId, ct);
+        if (file == null) return new WordReportCheckOutcome(null, ChapterGone);
+        var unit = await readingStore.GetUnitAsync(file.FileId, where.Page, ct);
+        if (!IsServed(unit))
+        {
+            return new WordReportCheckOutcome(null, new WordReportGoneDto(WordReportGoneReason.Page,
+                unit is { State: ReadingUnitState.Pending }
+                    ? "The report's page is waiting to be tokenized. Check again once it is"
+                    : "The report's page has no tokens to look up"));
+        }
+
+        var (joined, bookWords, seriesFiles) = await JoinBookWordsAsync(file, unit, ct);
+        var block = joined.Blocks.FirstOrDefault(b => b.Index == where.Block);
+        // The reporter's own saved choices, so the answer is the one the reporter's popup gives
+        var lookup = block == null
+            ? null
+            : await LookupTokenAsync(stored.UserId,
+                new DictionaryLookupRequestDto(where.ChapterId, where.Page, where.Block, where.S, where.Sub),
+                file, joined, block, bookWords, seriesFiles, ct);
+        if (lookup == null)
+        {
+            return new WordReportCheckOutcome(null, new WordReportGoneDto(WordReportGoneReason.Token,
+                "Nothing with a word starts at the report's spot now"));
+        }
+
+        var versions = joined.TokenizerVersion ?? string.Empty;
+        var answer = ToReportAnswer(lookup.Result.Readings);
+        // The popup opens on the first group, which the resolver fills with the group holding its pick
+        bool? matches = report.Expected == null
+            ? null
+            : answer.Groups.Count > 0 && answer.Groups[0].Readings.Contains(report.Expected);
+        var check = new WordReportCheckDto(sameVersion || versions != report.Versions, versions, answer, matches);
+
+        logger.LogInformation("[DictionaryService] Checked word report {ReportId}, rescanned {Rescanned}, matches {Matches}",
+            id, check.Rescanned, check.Matches);
+        return new WordReportCheckOutcome(check, null);
+    }
+
+    public async Task<WordReportPrioritizeOutcome?> PrioritizeReportAsync(long id, CancellationToken ct = default)
+    {
+        var stored = await readingStore.GetReportAsync(id, ct);
+        if (stored == null) return null;
+        var where = stored.Report.Where;
+
+        var file = await GetEpubFileAsync(where.ChapterId, ct);
+        if (file == null) return new WordReportPrioritizeOutcome(null, ChapterGone);
+
+        // The raise holds on a done unit too, which is what lets a library-wide refresh queued later keep it
+        await readingStore.RaiseReportedPriorityAsync(file.FileId, null, ReadingPriority.Reported, ct);
+        await readingStore.RaiseReportedPriorityAsync(file.FileId, where.Page, ReadingPriority.ReportedPage, ct);
+
+        var unit = await readingStore.GetUnitAsync(file.FileId, where.Page, ct);
+        var queued = unit is { State: ReadingUnitState.Pending or ReadingUnitState.Refresh };
+        if (queued) workerSignal.Wake();
+
+        var state = unit == null ? "missing" : unit.State.ToString().ToLowerInvariant();
+        logger.LogInformation("[DictionaryService] Raised word report {ReportId}'s chapter to tokenize first, page is {State}",
+            id, state);
+        return new WordReportPrioritizeOutcome(new WordReportPrioritizeDto(queued, state), null);
+    }
+
+    public async Task<WordReportNewsDto> GetReportNewsAsync(int userId, CancellationToken ct = default)
+    {
+        var mine = await readingStore.CountUnseenResolvedReportsAsync(userId, ct);
+        var viewed = await readingStore.GetReportsViewedAsync(userId, ct);
+        var others = (await readingStore.GetOthersFixedReportsAsync(userId, ct))
+            .Count(r => viewed == null || FixedAt(r) > viewed);
+        return new WordReportNewsDto(mine, others);
+    }
+
+    public Task MarkReportsSeenAsync(int userId, CancellationToken ct = default) =>
+        readingStore.MarkReportsSeenAsync(userId, ct);
+
+    public async Task<IList<WordReportFixedDto>> GetFixedReportsAsync(int userId, CancellationToken ct = default)
+    {
+        return (await readingStore.GetOthersFixedReportsAsync(userId, ct))
+            .OrderByDescending(FixedAt)
+            .ThenByDescending(r => r.Id)
+            .Take(WordReportLimits.FixedListLength)
+            .Select(r => new WordReportFixedDto(r.Id, r.Reporter, r.Kind, r.Token.Lemma, r.Token.Surface,
+                r.Resolution?.Note, r.Resolution?.Version, FixedAt(r)))
+            .ToList();
+    }
+
+    private static readonly WordReportGoneDto ChapterGone = new(WordReportGoneReason.Chapter,
+        "The report's chapter has no EPUB file any more");
+
+    /// <returns>When the report's resolution was set, or when it was made if it has none</returns>
+    private static DateTime FixedAt(WordReportDto report) => report.Resolution?.At ?? report.CreatedAt;
+
+    /// <summary>
+    /// The lookup's readings as a report stores them
+    /// </summary>
+    private static WordReportAnswerDto ToReportAnswer(ReadingsDto readings) => new(
+        readings.Groups.Select(g => new WordReportGroupDto(g.Readings.ToList(), g.Common, g.Rank,
+            g.Senses.Count == 0 ? string.Empty : string.Join("; ", g.Senses[0].Gloss))).ToList(),
+        readings.Pick, readings.Source, readings.Level);
 
     /// <returns>The value trimmed, or null when that leaves nothing</returns>
     private static string? Trimmed(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

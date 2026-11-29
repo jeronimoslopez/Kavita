@@ -262,6 +262,29 @@ export interface WordReport {
   shown: number;
   /** The page's tokenizer version */
   versions: string;
+  /** The reporter opened Word Reports after the report was resolved. A new status or resolution clears it */
+  seen: boolean;
+}
+
+/** `GET api/dictionary/reports/news` */
+export interface WordReportNews {
+  /** The user's own fixed or wontfix reports the user hasn't seen */
+  mine: number;
+  /** Other users' reports fixed since the user last opened Word Reports */
+  others: number;
+}
+
+/** Another user's fixed report, without its sentence, since the user may not have access to that book */
+export interface WordReportFixed {
+  id: number;
+  reporter: string;
+  kind: WordReportKind;
+  lemma: string;
+  surface: string;
+  note: string | null;
+  version: string | null;
+  /** ISO 8601, UTC */
+  fixedAt: string;
 }
 
 export interface AnalysisItem {

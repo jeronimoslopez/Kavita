@@ -1171,7 +1171,7 @@ public class DictionaryServiceTests : AbstractDbTest
 
             var json = JsonSerializer.Serialize(report, Web);
             Assert.Equal($$"""
-                {"id":1,"app":"kavita","createdAt":"2026-11-29T08:30:00Z","reporter":"jeronimo","kind":"reading","note":"This reads まばたく here","expected":"まばたく","status":"open","resolution":null,"where":{"seriesId":{{book.Series.Id}},"chapterId":{{book.First.Id}},"page":2,"block":5,"s":2,"sub":null},"text":{"text":"星が瞬く","s":2,"e":4},"token":{"surface":"瞬く","lemma":"瞬く","pos":"動詞","reading":"しばたたく","blind":true,"marked":false},"answer":{"groups":[{"readings":["またたく","まばたく"],"common":true,"rank":8110,"gloss":"to twinkle"},{"readings":["しばたたく","しばたく"],"common":false,"rank":80172,"gloss":"to blink"},{"readings":["めたたく","めばたく"],"common":false,"rank":null,"gloss":"to wink"}],"pick":"またたく","source":"dictionary","level":"guess"},"shown":1,"versions":"sidecar=2"}
+                {"id":1,"app":"kavita","createdAt":"2026-11-29T08:30:00Z","reporter":"jeronimo","kind":"reading","note":"This reads まばたく here","expected":"まばたく","status":"open","resolution":null,"where":{"seriesId":{{book.Series.Id}},"chapterId":{{book.First.Id}},"page":2,"block":5,"s":2,"sub":null},"text":{"text":"星が瞬く","s":2,"e":4},"token":{"surface":"瞬く","lemma":"瞬く","pos":"動詞","reading":"しばたたく","blind":true,"marked":false},"answer":{"groups":[{"readings":["またたく","まばたく"],"common":true,"rank":8110,"gloss":"to twinkle"},{"readings":["しばたたく","しばたく"],"common":false,"rank":80172,"gloss":"to blink"},{"readings":["めたたく","めばたく"],"common":false,"rank":null,"gloss":"to wink"}],"pick":"またたく","source":"dictionary","level":"guess"},"shown":1,"versions":"sidecar=2","seen":false}
                 """, json);
             Assert.Equal(json, JsonSerializer.Serialize((await _store.GetReportsAsync(UserId, null))[0], Web));
         }
@@ -1317,6 +1317,360 @@ public class DictionaryServiceTests : AbstractDbTest
         await _store.Received(1).DeleteOpenReportAsync(1, Arg.Any<CancellationToken>());
         await _store.Received(1).DeleteOpenReportAsync(2, Arg.Any<CancellationToken>());
         await _store.DidNotReceive().DeleteOpenReportAsync(3, Arg.Any<CancellationToken>());
+    }
+
+    #endregion
+
+    #region Checking and prioritizing reports
+
+    /// <summary>
+    /// A report of the token at (block, s) on page 2 of the book's first chapter
+    /// </summary>
+    private void GivenReportAt(Book book, long id, int block, int s, string? expected, string versions = "sidecar=1",
+        int userId = UserId, int page = 2)
+    {
+        var report = new WordReportDto(id, WordReportDto.KavitaApp, DateTime.UtcNow, "jeronimo", WordReportKind.Reading,
+            null, expected, WordReportStatus.Open, null,
+            new WordReportWhereDto(book.Series.Id, book.First.Id, page, block, s, null), new WordReportTextDto("星が瞬く", 2, 4),
+            new WordReportTokenDto("瞬く", "瞬く", "動詞", "しばたたく", true, false),
+            new WordReportAnswerDto([new WordReportGroupDto(["しばたたく"], false, null, "to blink")], "しばたたく",
+                ReadingSource.Tokenizer, ReadingLevel.Guess), 0, versions);
+        _store.GetReportAsync(id, Arg.Any<CancellationToken>()).Returns(new StoredWordReport(userId, report));
+    }
+
+    [Fact]
+    public async Task CheckReport_MatchesWhenThePopupNowOpensOnTheExpectedReadingsGroup()
+    {
+        var book = await Setup();
+        GivenParityPage(book.FirstFile, 2);
+        GivenReportAt(book, 1, 5, 2, expected: "まばたく");
+
+        var outcome = (await book.Service.CheckReportAsync(1, sameVersion: false))!;
+
+        Assert.Null(outcome.Gone);
+        var check = outcome.Check!;
+        Assert.True(check.Matches);
+        Assert.True(check.Rescanned);
+        Assert.Equal("sidecar=2", check.Versions);
+        // The same shape and values a new report of the spot stores
+        Assert.Equal("""{"groups":[{"readings":["またたく","まばたく"],"common":true,"rank":8110,"gloss":"to twinkle"},{"readings":["しばたたく","しばたく"],"common":false,"rank":80172,"gloss":"to blink"},{"readings":["めたたく","めばたく"],"common":false,"rank":null,"gloss":"to wink"}],"pick":"またたく","source":"dictionary","level":"guess"}""",
+            JsonSerializer.Serialize(check.Answer, Web));
+    }
+
+    [Fact]
+    public async Task CheckReport_MissesWhenTheExpectedReadingIsOnlyInALaterGroup()
+    {
+        var book = await Setup();
+        GivenParityPage(book.FirstFile, 2);
+        GivenReportAt(book, 1, 5, 2, expected: "しばたたく");
+
+        var check = (await book.Service.CheckReportAsync(1, sameVersion: false))!.Check!;
+
+        Assert.False(check.Matches);
+        Assert.Equal("またたく", check.Answer.Pick);
+    }
+
+    [Fact]
+    public async Task CheckReport_WithoutAnExpectedReadingLeavesMatchesToAPerson()
+    {
+        var book = await Setup();
+        GivenParityPage(book.FirstFile, 2);
+        GivenReportAt(book, 1, 5, 2, expected: null);
+
+        var check = (await book.Service.CheckReportAsync(1, sameVersion: false))!.Check!;
+
+        Assert.Null(check.Matches);
+        Assert.Equal(3, check.Answer.Groups.Count);
+    }
+
+    [Theory]
+    [InlineData("sidecar=2", false, false)] // the page wasn't tokenized again
+    [InlineData("sidecar=2", true, true)] // a resolver or UI fix, so no rescan is expected
+    [InlineData("sidecar=1", false, true)]
+    [InlineData("sidecar=1", true, true)]
+    public async Task CheckReport_IsRescannedWhenThePagesVersionChangedOrTheCallerSaysTheVersionStays(string versions,
+        bool sameVersion, bool rescanned)
+    {
+        var book = await Setup();
+        GivenParityPage(book.FirstFile, 2);
+        GivenReportAt(book, 1, 5, 2, expected: "まばたく", versions: versions);
+
+        var check = (await book.Service.CheckReportAsync(1, sameVersion))!.Check!;
+
+        Assert.Equal(rescanned, check.Rescanned);
+        Assert.Equal("sidecar=2", check.Versions);
+    }
+
+    [Fact]
+    public async Task CheckReport_ReplaysTheLookupWithTheReportersSavedChoice()
+    {
+        var book = await Setup();
+        GivenParityPage(book.FirstFile, 2);
+        GivenReportAt(book, 1, 7, 0, expected: "うわて");
+        GivenReportAt(book, 2, 7, 0, expected: "うわて", userId: UserId + 1);
+
+        var reporters = (await book.Service.CheckReportAsync(1, false))!.Check!;
+        var someoneElses = (await book.Service.CheckReportAsync(2, false))!.Check!;
+
+        Assert.Equal((true, "うわて", ReadingSource.Choice), (reporters.Matches, reporters.Answer.Pick, reporters.Answer.Source));
+        Assert.False(someoneElses.Matches);
+    }
+
+    [Fact]
+    public async Task CheckReport_ChangesNothing()
+    {
+        var book = await Setup();
+        GivenParityPage(book.FirstFile, 2);
+        GivenReportAt(book, 1, 5, 2, expected: "まばたく");
+
+        await book.Service.CheckReportAsync(1, false);
+
+        var writes = _store.ReceivedCalls().Select(c => c.GetMethodInfo().Name)
+            .Where(n => !n.StartsWith("Get"))
+            .ToList();
+        Assert.Empty(writes);
+        _workerSignal.DidNotReceiveWithAnyArgs().Wake();
+    }
+
+    [Fact]
+    public async Task CheckReport_SaysWhyWhenTheSpotCantBeLookedUp()
+    {
+        var book = await Setup();
+        GivenParityPage(book.FirstFile, 2);
+        GivenReportAt(book, 1, 5, 3, expected: null); // no token starts there now
+        GivenReportAt(book, 2, 99, 0, expected: null); // no such block
+        var pending = book.FirstFile;
+        _store.GetUnitAsync(pending.Id, 3, Arg.Any<CancellationToken>()).Returns(new ReadingUnit(8, ReadingUnitKind.Epub,
+            pending.Id, 3, ReadingUnitState.Pending, "stamp", null, []));
+        GivenReportAt(book, 3, 5, 2, expected: null, page: 3);
+
+        Assert.Null(await book.Service.CheckReportAsync(404, false));
+        Assert.Equal(WordReportGoneReason.Token, (await book.Service.CheckReportAsync(1, false))!.Gone!.Reason);
+        Assert.Equal(WordReportGoneReason.Token, (await book.Service.CheckReportAsync(2, false))!.Gone!.Reason);
+        Assert.Equal(WordReportGoneReason.Page, (await book.Service.CheckReportAsync(3, false))!.Gone!.Reason);
+    }
+
+    [Fact]
+    public async Task CheckReport_OfARemovedBookSaysTheChapterIsGone()
+    {
+        var book = await Setup();
+        GivenParityPage(book.FirstFile, 2);
+        GivenReportAt(book, 1, 5, 2, expected: "まばたく");
+        book.Context.MangaFile.Remove(book.FirstFile);
+        await book.Context.SaveChangesAsync();
+
+        var outcome = (await book.Service.CheckReportAsync(1, false))!;
+
+        Assert.Null(outcome.Check);
+        Assert.Equal(WordReportGoneReason.Chapter, outcome.Gone!.Reason);
+        Assert.False(string.IsNullOrWhiteSpace(outcome.Gone.Message));
+        Assert.Equal(WordReportGoneReason.Chapter, (await book.Service.PrioritizeReportAsync(1))!.Gone!.Reason);
+        await _store.DidNotReceiveWithAnyArgs().RaiseReportedPriorityAsync(default, default, default, default);
+    }
+
+    [Theory]
+    [InlineData(ReadingUnitState.Refresh, true)]
+    [InlineData(ReadingUnitState.Pending, true)]
+    [InlineData(ReadingUnitState.Done, false)]
+    public async Task PrioritizeReport_RaisesTheChapterAndThePageAndSaysWhetherThePageIsQueued(ReadingUnitState state,
+        bool queued)
+    {
+        var book = await Setup();
+        GivenReportAt(book, 1, 5, 2, expected: null);
+        _store.GetUnitAsync(book.FirstFile.Id, 2, Arg.Any<CancellationToken>()).Returns(new ReadingUnit(8,
+            ReadingUnitKind.Epub, book.FirstFile.Id, 2, state, "stamp", "sidecar=1", []));
+
+        var result = (await book.Service.PrioritizeReportAsync(1))!.Result!;
+
+        Assert.Equal(new WordReportPrioritizeDto(queued, state.ToString().ToLowerInvariant()), result);
+        Received.InOrder(() =>
+        {
+            _store.RaiseReportedPriorityAsync(book.FirstFile.Id, null, ReadingPriority.Reported, Arg.Any<CancellationToken>());
+            _store.RaiseReportedPriorityAsync(book.FirstFile.Id, 2, ReadingPriority.ReportedPage, Arg.Any<CancellationToken>());
+        });
+        if (queued) _workerSignal.Received(1).Wake();
+        else _workerSignal.DidNotReceive().Wake();
+    }
+
+    [Fact]
+    public async Task PrioritizeReport_OfAPageWithNoUnitStillSucceedsAndSaysSo()
+    {
+        var book = await Setup();
+        GivenReportAt(book, 1, 5, 2, expected: null);
+
+        Assert.Equal(new WordReportPrioritizeDto(false, "missing"), (await book.Service.PrioritizeReportAsync(1))!.Result);
+        Assert.Null(await book.Service.PrioritizeReportAsync(404));
+    }
+
+    /// <summary>
+    /// Sends the store's unit and report calls for prioritizing to a real reading.db. The book's first file is the
+    /// reported chapter with 3 pages, and its second file another chapter with 2, both tokenized at sidecar=1
+    /// </summary>
+    private async Task<(ReadingStore Real, string Directory)> GivenRealQueueAsync(Book book)
+    {
+        var directory = Path.Join(Path.GetTempPath(), "kavita-reading-tests", Guid.NewGuid().ToString("N"));
+        var real = new ReadingStore(new ReadingDatabase(Path.Join(directory, "reading.db")), new FixedTime());
+        foreach (var (file, pages) in new[] { (book.FirstFile.Id, 3), (book.SecondFile.Id, 2) })
+        {
+            await real.SeedFileAsync(file, pages, "stamp", ReadingPriority.WholeBook);
+            for (var page = 0; page < pages; page++)
+            {
+                var unit = (await real.GetUnitAsync(file, page))!;
+                Assert.True(await real.SaveTokenizedUnitAsync(unit.Id, "stamp", "sidecar=1", []));
+            }
+        }
+        var report = await real.AddReportAsync(new NewWordReport(UserId, "jeronimo", WordReportKind.Reading, null, null,
+            new WordReportWhereDto(book.Series.Id, book.First.Id, 1, 0, 0, null), new WordReportTextDto("星", 0, 1),
+            new WordReportTokenDto("星", "星", "名詞", "ほし", false, false),
+            new WordReportAnswerDto([], null, ReadingSource.Dictionary, ReadingLevel.Certain), 0, "sidecar=1"));
+        Assert.Equal(1, report.Id);
+
+        _store.GetReportAsync(Arg.Any<long>(), Arg.Any<CancellationToken>())
+            .Returns(call => real.GetReportAsync(call.Arg<long>()));
+        _store.GetUnitAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(call => real.GetUnitAsync(call.ArgAt<int>(0), call.ArgAt<int>(1)));
+        _store.RaiseReportedPriorityAsync(Arg.Any<int>(), Arg.Any<int?>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(call => real.RaiseReportedPriorityAsync(call.ArgAt<int>(0), call.ArgAt<int?>(1), call.ArgAt<int>(2)));
+        return (real, directory);
+    }
+
+    private static async Task<List<(int File, int Page)>> DrainAsync(ReadingStore real)
+    {
+        var order = new List<(int File, int Page)>();
+        while (await real.GetNextPendingUnitAsync() is { } next)
+        {
+            order.Add((next.MangaFileId, next.Page));
+            Assert.True(await real.SaveTokenizedUnitAsync(next.Id, next.SourceStamp, "sidecar=2", []));
+        }
+        return order;
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PrioritizeReport_PutsTheReportedChapterFirstWhetherTheLibraryRefreshComesBeforeOrAfter(
+        bool prioritizeFirst)
+    {
+        var book = await Setup();
+        var (real, directory) = await GivenRealQueueAsync(book);
+        try
+        {
+            WordReportPrioritizeDto result;
+            if (prioritizeFirst)
+            {
+                result = (await book.Service.PrioritizeReportAsync(1))!.Result!;
+                Assert.Equal(5, await real.RefreshAllUnitsAsync("sidecar=2"));
+            }
+            else
+            {
+                Assert.Equal(5, await real.RefreshAllUnitsAsync("sidecar=2"));
+                result = (await book.Service.PrioritizeReportAsync(1))!.Result!;
+            }
+
+            Assert.Equal(new WordReportPrioritizeDto(!prioritizeFirst, prioritizeFirst ? "done" : "refresh"), result);
+            var first = book.FirstFile.Id;
+            var second = book.SecondFile.Id;
+            Assert.Equal([(first, 1), (first, 0), (first, 2), (second, 0), (second, 1)], await DrainAsync(real));
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            Directory.Delete(directory, true);
+        }
+    }
+
+    #endregion
+
+    #region Report news
+
+    /// <summary>
+    /// Report 1 is the user's own and fixed, report 2 another user's and fixed, report 3 another user's and still
+    /// open, and report 4 the user's own and won't be fixed
+    /// </summary>
+    private async Task<(ReadingStore Real, string Directory)> GivenReportsOfTwoUsersAsync(Book book)
+    {
+        var directory = Path.Join(Path.GetTempPath(), "kavita-reading-tests", Guid.NewGuid().ToString("N"));
+        var real = new ReadingStore(new ReadingDatabase(Path.Join(directory, "reading.db")), new FixedTime());
+        foreach (var (user, status) in new[] { (UserId, WordReportStatus.Fixed), (UserId + 1, WordReportStatus.Fixed),
+                     (UserId + 1, WordReportStatus.Open), (UserId, WordReportStatus.WontFix) })
+        {
+            var report = await real.AddReportAsync(new NewWordReport(user, user == UserId ? "jeronimo" : "family",
+                WordReportKind.Reading, "読みが違う", "まばたく",
+                new WordReportWhereDto(book.Series.Id, book.First.Id, 2, 5, 2, null),
+                new WordReportTextDto("ひみつの星が瞬く夜", 5, 7),
+                new WordReportTokenDto("瞬く", "瞬く", "動詞", "しばたたく", true, false),
+                new WordReportAnswerDto([], null, ReadingSource.Dictionary, ReadingLevel.Certain), 0, "sidecar=1"));
+            if (status != WordReportStatus.Open)
+            {
+                await real.UpdateReportAsync(report.Id, status,
+                    new WordReportResolutionInputDto("Blind tokens prefer the common group", "abc123", "sidecar=2"));
+            }
+        }
+
+        _store.CountUnseenResolvedReportsAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(call => real.CountUnseenResolvedReportsAsync(call.Arg<int>()));
+        _store.GetReportsViewedAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(call => real.GetReportsViewedAsync(call.Arg<int>()));
+        _store.GetOthersFixedReportsAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(call => real.GetOthersFixedReportsAsync(call.Arg<int>()));
+        _store.MarkReportsSeenAsync(Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(call => real.MarkReportsSeenAsync(call.Arg<int>()));
+        return (real, directory);
+    }
+
+    [Fact]
+    public async Task ReportNews_CountsTheUsersUnseenResolvedReportsAndOthersFixesUntilTheUserLooks()
+    {
+        var book = await Setup();
+        var (real, directory) = await GivenReportsOfTwoUsersAsync(book);
+        try
+        {
+            Assert.Equal(new WordReportNewsDto(2, 1), await book.Service.GetReportNewsAsync(UserId));
+            Assert.Equal(new WordReportNewsDto(1, 1), await book.Service.GetReportNewsAsync(UserId + 1));
+
+            await book.Service.MarkReportsSeenAsync(UserId);
+
+            Assert.Equal(new WordReportNewsDto(0, 0), await book.Service.GetReportNewsAsync(UserId));
+            // The other user's news is their own and stays
+            Assert.Equal(new WordReportNewsDto(1, 1), await book.Service.GetReportNewsAsync(UserId + 1));
+            Assert.All((await real.GetReportsAsync(UserId, null)).Where(r => r.Status != WordReportStatus.Open),
+                r => Assert.True(r.Seen));
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
+    public async Task FixedReports_ListOthersFixesWithTheWordAndTheFixButNeverTheSentence()
+    {
+        var book = await Setup();
+        var (_, directory) = await GivenReportsOfTwoUsersAsync(book);
+        try
+        {
+            var fixedForMe = await book.Service.GetFixedReportsAsync(UserId);
+
+            var only = Assert.Single(fixedForMe);
+            Assert.Equal(new WordReportFixedDto(2, "family", WordReportKind.Reading, "瞬く", "瞬く",
+                "Blind tokens prefer the common group", "sidecar=2", new DateTime(2026, 11, 29, 8, 30, 0, DateTimeKind.Utc)), only);
+            var json = JsonSerializer.Serialize(fixedForMe, Web);
+            Assert.DoesNotContain("ひみつ", json);
+            Assert.DoesNotContain("夜", json);
+            Assert.DoesNotContain("読みが違う", json);
+            Assert.DoesNotContain("abc123", json);
+            Assert.Equal(["id", "reporter", "kind", "lemma", "surface", "note", "version", "fixedAt"],
+                JsonNode.Parse(json)![0]!.AsObject().Select(p => p.Key));
+
+            // The other user sees the user's fix and not their own
+            Assert.Equal([1L], (await book.Service.GetFixedReportsAsync(UserId + 1)).Select(r => r.Id));
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            Directory.Delete(directory, true);
+        }
     }
 
     #endregion

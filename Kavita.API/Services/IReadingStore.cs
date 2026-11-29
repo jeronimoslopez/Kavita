@@ -42,7 +42,8 @@ public interface IReadingStore
     /// with the same stamp stays failed
     /// </summary>
     /// <param name="sourceStamp">Changes whenever the file's content does, such as its last write time in UTC ticks</param>
-    /// <param name="priority">Priority of the units this call creates or sends back to pending</param>
+    /// <param name="priority">Priority of the units this call creates or sends back to pending. A unit sent back keeps
+    /// a priority of <see cref="ReadingPriority.Reported"/> or above</param>
     Task SeedFileAsync(int mangaFileId, int pageCount, string sourceStamp, int priority, CancellationToken ct = default);
     /// <summary>
     /// Deletes the files' units, analysis rows, reading marks, word uses, book words and analysis requests. Words stay, because
@@ -62,7 +63,8 @@ public interface IReadingStore
     Task<int> RefreshUnitsAsync(int mangaFileId, string tokenizerVersion, int priority, CancellationToken ct = default);
     /// <summary>
     /// Does what <see cref="RefreshUnitsAsync"/> does for every file, at <see cref="ReadingPriority.Background"/>. A
-    /// queued unit's priority is set to it, whatever the unit had when it was last tokenized
+    /// queued unit's priority is set to it, whatever the unit had when it was last tokenized, unless that's
+    /// <see cref="ReadingPriority.Reported"/> or above
     /// </summary>
     /// <returns>How many units were queued</returns>
     Task<int> RefreshAllUnitsAsync(string tokenizerVersion, CancellationToken ct = default);
@@ -103,6 +105,13 @@ public interface IReadingStore
     /// </summary>
     /// <param name="page">One page, or null for every page of the file</param>
     Task RaiseUnitPriorityAsync(int mangaFileId, int? page, int priority, CancellationToken ct = default);
+    /// <summary>
+    /// Raises the priority of the file's units in any state to at least <paramref name="priority"/>, which is
+    /// <see cref="ReadingPriority.Reported"/> or above. A done unit keeps it, so the library-wide refresh that queues
+    /// the unit later queues it there. Saving the unit's tokens drops it to <see cref="ReadingPriority.WholeBook"/>
+    /// </summary>
+    /// <param name="page">One page, or null for every page of the file</param>
+    Task RaiseReportedPriorityAsync(int mangaFileId, int? page, int priority, CancellationToken ct = default);
 
     /// <returns>Every analysis row of the unit in any state, ordered by block then start offset. Empty when the file
     /// has no analysis request</returns>
@@ -195,7 +204,8 @@ public interface IReadingStore
     /// <returns>The report with the id of the user who made it, or null when there's none with that id</returns>
     Task<StoredWordReport?> GetReportAsync(long id, CancellationToken ct = default);
     /// <summary>
-    /// Sets a report's status and resolution. A resolution gets the current time
+    /// Sets a report's status and resolution, and clears its seen time so the reporter hears about the change. A
+    /// resolution gets the current time
     /// </summary>
     /// <param name="resolution">Null clears the resolution</param>
     /// <returns>The updated report, or null when there's none with that id</returns>
@@ -206,6 +216,17 @@ public interface IReadingStore
     /// </summary>
     /// <returns>False when there's no open report with that id</returns>
     Task<bool> DeleteOpenReportAsync(long id, CancellationToken ct = default);
+    /// <returns>How many of the user's reports are fixed or wontfix and not seen yet</returns>
+    Task<int> CountUnseenResolvedReportsAsync(int userId, CancellationToken ct = default);
+    /// <returns>Other users' fixed reports, newest report first</returns>
+    Task<IReadOnlyList<WordReportDto>> GetOthersFixedReportsAsync(int userId, CancellationToken ct = default);
+    /// <returns>When the user last opened Word Reports, UTC, or null when they never did</returns>
+    Task<DateTime?> GetReportsViewedAsync(int userId, CancellationToken ct = default);
+    /// <summary>
+    /// Marks the user's fixed and wontfix reports seen and records that the user opened Word Reports now, in one
+    /// transaction
+    /// </summary>
+    Task MarkReportsSeenAsync(int userId, CancellationToken ct = default);
 
     /// <param name="mangaFileIds">The files to count, or null for the whole store</param>
     Task<ReadingStoreCounts> GetCountsAsync(IReadOnlyCollection<int>? mangaFileIds, CancellationToken ct = default);
@@ -222,6 +243,15 @@ public class ReadingStoreNotReadyException() : Exception("The dictionary's readi
 /// </summary>
 public static class ReadingPriority
 {
+    /// <summary>
+    /// The page of a word report an admin asked to rescan first. Only units use it
+    /// </summary>
+    public const int ReportedPage = 50;
+    /// <summary>
+    /// The rest of that report's chapter. A unit at this priority or above keeps it through a library-wide refresh
+    /// and a reseed, whatever state it's in, until it's tokenized again
+    /// </summary>
+    public const int Reported = 40;
     /// <summary>
     /// A paragraph someone tapped a word in
     /// </summary>

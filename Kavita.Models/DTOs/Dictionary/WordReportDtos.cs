@@ -43,7 +43,87 @@ public sealed record WordReportDto(long Id, string App, DateTime CreatedAt, stri
     WordReportTextDto Text, WordReportTokenDto Token, WordReportAnswerDto Answer, int Shown, string Versions)
 {
     public const string KavitaApp = "kavita";
+
+    /// <summary>
+    /// The reporter acknowledged the report's resolution, by opening Word Reports after it was set. A change of
+    /// status or resolution clears it
+    /// </summary>
+    public bool Seen { get; init; }
 }
+
+/// <summary>
+/// <c>POST api/dictionary/reports/{id}/check</c>. The lookup at the report's spot now, as the reporter would get it
+/// </summary>
+/// <param name="Rescanned">The page's tokenizer version differs from the report's <see cref="WordReportDto.Versions"/>,
+/// or the caller said the fix changes no tokens</param>
+/// <param name="Versions">The page's tokenizer version now</param>
+/// <param name="Answer">In the same shape as <see cref="WordReportDto.Answer"/></param>
+/// <param name="Matches">Whether the popup now opens on a group holding <see cref="WordReportDto.Expected"/>, or null
+/// when the report has none</param>
+public sealed record WordReportCheckDto(bool Rescanned, string Versions, WordReportAnswerDto Answer, bool? Matches);
+
+/// <summary>
+/// The body of a 404 from <c>check</c> or <c>prioritize</c>, so the fix runner can tell why nothing was looked up
+/// </summary>
+/// <param name="Reason">One of <see cref="WordReportGoneReason"/>'s values</param>
+public sealed record WordReportGoneDto(string Reason, string Message);
+
+/// <summary>
+/// Why a report's spot can't be looked up, as the wire spells it
+/// </summary>
+public static class WordReportGoneReason
+{
+    /// <summary>
+    /// There's no report with that id
+    /// </summary>
+    public const string Report = "report";
+    /// <summary>
+    /// The chapter has no EPUB file any more, so the book was removed or replaced
+    /// </summary>
+    public const string Chapter = "chapter";
+    /// <summary>
+    /// The page has no tokens to serve, because it's waiting to be tokenized, failed, or no longer exists
+    /// </summary>
+    public const string Page = "page";
+    /// <summary>
+    /// The page is tokenized and nothing with a word starts at the spot any more
+    /// </summary>
+    public const string Token = "token";
+}
+
+/// <summary>
+/// What <c>check</c> found. Exactly one of the two is set
+/// </summary>
+public sealed record WordReportCheckOutcome(WordReportCheckDto? Check, WordReportGoneDto? Gone);
+
+/// <summary>
+/// <c>POST api/dictionary/reports/{id}/prioritize</c>
+/// </summary>
+/// <param name="Queued">The reported page is waiting to be tokenized now. When false the raise still holds, and the
+/// page goes first once a rescan queues it</param>
+/// <param name="State">The reported page's unit state, pending, refresh, done or failed, or missing when it has
+/// none</param>
+public sealed record WordReportPrioritizeDto(bool Queued, string State);
+
+/// <summary>
+/// What <c>prioritize</c> did. Exactly one of the two is set
+/// </summary>
+public sealed record WordReportPrioritizeOutcome(WordReportPrioritizeDto? Result, WordReportGoneDto? Gone);
+
+/// <summary>
+/// <c>GET api/dictionary/reports/news</c>
+/// </summary>
+/// <param name="Mine">The caller's resolved reports, fixed or wontfix, that the caller hasn't seen</param>
+/// <param name="Others">Other users' reports fixed since the caller last opened Word Reports</param>
+public sealed record WordReportNewsDto(int Mine, int Others);
+
+/// <summary>
+/// Another user's fixed report as <c>GET api/dictionary/reports/fixed</c> lists it. It holds no sentence text, since
+/// the caller may not have access to that book
+/// </summary>
+/// <param name="FixedAt">When the resolution was set, or when the report was made if it has none, UTC</param>
+public sealed record WordReportFixedDto(long Id, string Reporter, string Kind, string Lemma, string Surface,
+    string? Note, string? Version, DateTime FixedAt);
 
 /// <param name="At">When the resolution was last set, UTC</param>
 public sealed record WordReportResolutionDto(string? Note, string? Ref, string? Version, DateTime At);
@@ -101,6 +181,10 @@ public static class WordReportStatus
     public const string WontFix = "wontfix";
 
     public static readonly IReadOnlyList<string> All = [Open, Proposed, Fixed, WontFix];
+    /// <summary>
+    /// The statuses a reporter is told about
+    /// </summary>
+    public static readonly IReadOnlyList<string> Resolved = [Fixed, WontFix];
 }
 
 public static class WordReportLimits
@@ -110,6 +194,10 @@ public static class WordReportLimits
     /// The longest resolution note, ref or version the fix runner can set
     /// </summary>
     public const int ResolutionFieldLength = 2000;
+    /// <summary>
+    /// The most reports <c>GET reports/fixed</c> lists
+    /// </summary>
+    public const int FixedListLength = 100;
 }
 
 /// <summary>

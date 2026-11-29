@@ -46,3 +46,25 @@ export function sentenceParts(text: WordReport['text'], radius = SENTENCE_RADIUS
 export function shownReading(report: WordReport): string | null {
   return report.answer.groups[report.shown]?.readings[0] ?? report.answer.pick;
 }
+
+/** A fixed report's reading as the popup first showed it and as the reporter said it should be */
+export interface BeforeAndAfter {
+  before: string;
+  after: string;
+}
+
+/**
+ * The first reading of the stored answer's first group, the tab the popup opened on, against the expected reading. Null
+ * unless the report is fixed, has an expected reading, and its answer had a reading that differs from it
+ */
+export function beforeAndAfter(report: WordReport): BeforeAndAfter | null {
+  if (report.status !== 'fixed' || report.expected === null) return null;
+  const before = report.answer.groups[0]?.readings[0] ?? report.answer.pick;
+  if (before === null || before === undefined || before === report.expected) return null;
+  return {before, after: report.expected};
+}
+
+/** A resolved report the reporter hasn't seen yet */
+export function isNewlyResolved(report: WordReport): boolean {
+  return (report.status === 'fixed' || report.status === 'wontfix') && !report.seen;
+}
