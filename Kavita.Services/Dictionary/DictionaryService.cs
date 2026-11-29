@@ -154,7 +154,8 @@ public class DictionaryService(ILogger<DictionaryService> logger, IUnitOfWork un
             .Select((phrase, index) => (Phrase: phrase, Index: index))
             .Where(p => p.Phrase.S <= token.S && token.E <= p.Phrase.E)
             .ToList();
-        var wordIds = parts.Select(p => p.W).Append(target.W).OfType<long>()
+        var beforeId = request.Sub == null ? ReadingResolver.WordBefore(block, token.S) : null;
+        var wordIds = parts.Select(p => p.W).Append(target.W).Append(beforeId).OfType<long>()
             .Concat(phrases.Select(p => p.Phrase.W))
             .ToHashSet();
         var words = await readingStore.GetWordsAsync(wordIds, ct);
@@ -171,7 +172,7 @@ public class DictionaryService(ILogger<DictionaryService> logger, IUnitOfWork un
             var hints = await GetHintsAsync(file, seriesFiles, bookWords, [word], ct);
             var choices = await readingStore.GetReadingChoicesAsync(userId, file.SeriesId, [word.Id], ct);
             inputs = ReadingResolver.ForToken(block, token, word, choices.TryGetValue(word.Id, out var choice) ? choice : null,
-                hints.GetValueOrDefault(word.Id));
+                hints.GetValueOrDefault(word.Id), beforeId is { } b ? words.GetValueOrDefault(b) : null);
         }
         else
         {

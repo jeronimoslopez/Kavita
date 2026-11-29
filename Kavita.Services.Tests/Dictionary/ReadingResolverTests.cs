@@ -725,6 +725,56 @@ public class ReadingResolverTests
         Assert.Equal(["ぽん", "ほん"], FirstReadings(result));
     }
 
+    /// <summary>
+    /// 得る read うる in one entry ranked 116413 and える in another ranked 754, both common
+    /// </summary>
+    private static StoredWord Get => new(6, "得る", "動詞", false, "うる", null, ["うる", "える"],
+        [Sense("1454500:1"), Sense("1588760:1")], "lex")
+    {
+        Entries = [new WordEntryDto(1454500, true, ["うる"], 116413), new WordEntryDto(1588760, true, ["える"], 754)],
+    };
+
+    private static StoredWord Aru => new(7, "ある", "動詞", false, "ある", 5, ["ある"], [Sense("1296400:1")], "lex");
+
+    private static StoredBlock ArieruBlock => new(0, "あり得る",
+        [new TokenDto(0, 2, Aru.Id, "あり", null), new TokenDto(2, 4, Get.Id, "うる", null)]) { Blind = [2] };
+
+    [Theory]
+    [InlineData("動詞", true)]
+    [InlineData("名詞", false)]
+    public void ForToken_IsBoundForAVerbAfterAVerb(string beforePos, bool bound)
+    {
+        var block = ArieruBlock;
+
+        var inputs = ReadingResolver.ForToken(block, block.Tokens[1], Get, null, null, Aru with { Pos = beforePos });
+
+        Assert.Equal(bound, inputs.Bound);
+        Assert.False(ReadingResolver.ForToken(block, block.Tokens[1], Get with { Pos = "名詞" }, null, null, Aru).Bound);
+        Assert.False(ReadingResolver.ForToken(block, block.Tokens[1], Get, null, null).Bound);
+    }
+
+    [Fact]
+    public void WordBefore_IsTheWordOfTheTokenEndingThere()
+    {
+        Assert.Equal(Aru.Id, ReadingResolver.WordBefore(ArieruBlock, 2));
+        Assert.Null(ReadingResolver.WordBefore(ArieruBlock, 0));
+        Assert.Null(ReadingResolver.WordBefore(ArieruBlock, 1));
+    }
+
+    [Fact]
+    public void ForToken_OfAVerbAfterAVerbOpensOnTheTokenizersReading()
+    {
+        // あり得る, where the tokenizer reads 得る as うる by fixed cost and frequency favours える
+        var block = ArieruBlock;
+
+        var bound = ReadingResolver.Resolve(ReadingResolver.ForToken(block, block.Tokens[1], Get, null, null, Aru));
+        var free = ReadingResolver.Resolve(ReadingResolver.ForToken(block, block.Tokens[1], Get, null, null));
+
+        Assert.Equal((ReadingLevel.Guess, ReadingSource.Tokenizer, "うる"), (bound.Level, bound.Source, bound.Pick));
+        Assert.Equal(["うる", "える"], FirstReadings(bound));
+        Assert.Equal((ReadingLevel.Guess, ReadingSource.Dictionary, "える"), (free.Level, free.Source, free.Pick));
+    }
+
     [Fact]
     public void ForToken_OfBlinkAfterAParticleIsNotBound()
     {

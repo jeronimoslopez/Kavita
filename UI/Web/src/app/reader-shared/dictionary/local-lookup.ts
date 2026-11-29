@@ -114,6 +114,9 @@ export function localLookup(page: EpubPageTokens, request: LocalLookupRequest,
 
   const surface = slice(blockText, targetS, targetE);
   const tokenReading = tokenReadingOf(surface, targetR, word.lemma, word.reading);
+  // The word of the token that ends where this one starts, as the server's WordBefore
+  const beforeW = block.tokens.find(t => t[1] === tokenS)?.[2] ?? null;
+  const before = beforeW === null ? null : wordOf(page, beforeW);
   const readings = request.sub === null
     ? readingsOf(word, {
       marked: markedForResolver(markedReadingOf(blockText, tokenS, tokenE, block.ruby ?? [], word.lemma)),
@@ -121,7 +124,7 @@ export function localLookup(page: EpubPageTokens, request: LocalLookupRequest,
       hint: word.hint ?? null,
       tokenReading,
       blind: block.blind?.includes(tokenS) ?? false,
-      bound: isBound(blockText, tokenS, word.pos ?? ''),
+      bound: isBound(blockText, tokenS, word.pos ?? '', before?.pos ?? null),
     })
     : readingsOf(word, {tokenReading});
 
