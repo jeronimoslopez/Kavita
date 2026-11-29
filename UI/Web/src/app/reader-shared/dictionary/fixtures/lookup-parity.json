@@ -770,6 +770,29 @@
         "blind": [
           2
         ]
+      },
+      {
+        "index": 23,
+        "length": 3,
+        "tokens": [
+          [
+            0,
+            2,
+            114,
+            "かわぎし",
+            null
+          ],
+          [
+            2,
+            3,
+            null,
+            null,
+            null
+          ]
+        ],
+        "blind": [
+          0
+        ]
       }
     ],
     "words": {
@@ -2188,6 +2211,54 @@
             "rank": 8545
           }
         ]
+      },
+      "114": {
+        "lemma": "河岸",
+        "reading": "かし",
+        "jlpt": null,
+        "pos": "名詞",
+        "readings": [
+          "かし",
+          "かわぎし"
+        ],
+        "senses": [
+          {
+            "key": "1210010:1",
+            "pos": [
+              "n"
+            ],
+            "gloss": [
+              "riverside market"
+            ]
+          },
+          {
+            "key": "1210020:1",
+            "pos": [
+              "n"
+            ],
+            "gloss": [
+              "riverbank"
+            ]
+          }
+        ],
+        "entries": [
+          {
+            "seq": 1210010,
+            "common": true,
+            "readings": [
+              "かし"
+            ],
+            "rank": 20000
+          },
+          {
+            "seq": 1210020,
+            "common": false,
+            "readings": [
+              "かわぎし"
+            ],
+            "rank": 30000
+          }
+        ]
       }
     },
     "analysis": [
@@ -2237,7 +2308,8 @@
     "19": "潜る",
     "20": "分だ",
     "21": "あり得る",
-    "22": "読み漁る"
+    "22": "読み漁る",
+    "23": "河岸だ"
   },
   "taps": [
     {
@@ -6046,30 +6118,11 @@
         "partOf": [],
         "readings": {
           "level": "guess",
-          "source": "tokenizer",
+          "source": "dictionary",
           "shown": null,
-          "pick": "ふん",
+          "pick": "ぶん",
           "bookOnly": false,
           "groups": [
-            {
-              "seq": 1502850,
-              "readings": [
-                "ふん"
-              ],
-              "common": false,
-              "senses": [
-                {
-                  "key": "1502850:1",
-                  "pos": [
-                    "n"
-                  ],
-                  "gloss": [
-                    "minute"
-                  ]
-                }
-              ],
-              "rank": 900
-            },
             {
               "seq": 1502840,
               "readings": [
@@ -6088,6 +6141,25 @@
                 }
               ],
               "rank": 300
+            },
+            {
+              "seq": 1502850,
+              "readings": [
+                "ふん"
+              ],
+              "common": false,
+              "senses": [
+                {
+                  "key": "1502850:1",
+                  "pos": [
+                    "n"
+                  ],
+                  "gloss": [
+                    "minute"
+                  ]
+                }
+              ],
+              "rank": 900
             }
           ]
         }
@@ -6278,6 +6350,100 @@
                 }
               ],
               "rank": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "block": 23,
+        "s": 0,
+        "sub": null,
+        "phrase": null
+      },
+      "result": {
+        "word": {
+          "id": 114,
+          "surface": "河岸",
+          "lemma": "河岸",
+          "pos": "名詞",
+          "isProper": false,
+          "occurrenceReading": "かわぎし",
+          "reading": "かし",
+          "readings": [
+            "かし",
+            "かわぎし"
+          ],
+          "jlpt": null
+        },
+        "senses": [
+          {
+            "key": "1210010:1",
+            "pos": [
+              "n"
+            ],
+            "gloss": [
+              "riverside market"
+            ]
+          },
+          {
+            "key": "1210020:1",
+            "pos": [
+              "n"
+            ],
+            "gloss": [
+              "riverbank"
+            ]
+          }
+        ],
+        "analysis": null,
+        "parts": [],
+        "partOf": [],
+        "readings": {
+          "level": "guess",
+          "source": "tokenizer",
+          "shown": null,
+          "pick": "かわぎし",
+          "bookOnly": false,
+          "groups": [
+            {
+              "seq": 1210020,
+              "readings": [
+                "かわぎし"
+              ],
+              "common": false,
+              "senses": [
+                {
+                  "key": "1210020:1",
+                  "pos": [
+                    "n"
+                  ],
+                  "gloss": [
+                    "riverbank"
+                  ]
+                }
+              ],
+              "rank": 30000
+            },
+            {
+              "seq": 1210010,
+              "readings": [
+                "かし"
+              ],
+              "common": true,
+              "senses": [
+                {
+                  "key": "1210010:1",
+                  "pos": [
+                    "n"
+                  ],
+                  "gloss": [
+                    "riverside market"
+                  ]
+                }
+              ],
+              "rank": 20000
             }
           ]
         }

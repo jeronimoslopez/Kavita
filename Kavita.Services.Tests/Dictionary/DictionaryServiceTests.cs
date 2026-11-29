@@ -682,6 +682,14 @@ public class DictionaryServiceTests : AbstractDbTest
     {
         Entries = [new WordEntryDto(1202430, false, ["すなどる", "いさる"]), new WordEntryDto(1202440, true, ["あさる"], 8545)],
     };
+    /// <summary>
+    /// 河岸 read かし in a common entry ranked 20000, and かわぎし in one that isn't common ranked 30000
+    /// </summary>
+    private static readonly StoredWord Kashi = new(114, "河岸", "名詞", false, "かし", null, ["かし", "かわぎし"],
+        [Sense("1210010:1", "riverside market"), Sense("1210020:1", "riverbank")], "lex1")
+    {
+        Entries = [new WordEntryDto(1210010, true, ["かし"], 20000), new WordEntryDto(1210020, false, ["かわぎし"], 30000)],
+    };
 
     /// <summary>
     /// The opened file defines 翠苓, and another file of the series defines 馬閃
@@ -807,11 +815,14 @@ public class DictionaryServiceTests : AbstractDbTest
             // 漁る after the verb 読む read by fixed cost as すなどる, in a group that isn't common
             new StoredBlock(22, "読み漁る", [new TokenDto(0, 2, Yomu.Id, "よみ", null), new TokenDto(2, 4, Asaru.Id, "すなどる", null)])
                 { Blind = [2] },
+            // 河岸 read by fixed cost as the rare かわぎし, ranked too close to かし for frequency to decide
+            new StoredBlock(23, "河岸だ", [new TokenDto(0, 2, Kashi.Id, "かわぎし", null), new TokenDto(2, 3, null, null, null)])
+                { Blind = [0] },
         ]);
         _store.GetUnitAsync(file.Id, page, Arg.Any<CancellationToken>()).Returns(unit);
         GivenWords(Totemo, Karai, Nihongo, Nihon, Go, Kamisama, Kami, Ki, Suru, KiGaSuru, GaSuru, Shikaru, Tanaka,
             Blink, Hiraku, Hoshi, Jouzu, Kyou, Shoujo, Iu, Gaoshun, Midori, Rei, Uma, Suirei, Basen, Sou, Cho, Koto, Toki, Hon,
-            Yama, Hai, Dive, DiveUnder, Minute, Aru, Uru, Yomu, Asaru);
+            Yama, Hai, Dive, DiveUnder, Minute, Aru, Uru, Yomu, Asaru, Kashi);
         GivenBookWords(file);
         GivenMarks(file.Id,
             book: [new WordMarkTotals(Hiraku.Id, 4, [new ReadingMarkTotal("あく", "あく", 1)]),
@@ -895,9 +906,10 @@ public class DictionaryServiceTests : AbstractDbTest
         (18, 0, null, null), // a blind token in the group frequency favours, a guess from the tokenizer
         (18, 3, null, null), // a blind token in a common group frequency doesn't favour, a guess on the frequent group
         (19, 0, null, null), // a token reading no group has, a guess on the frequent group
-        (20, 0, null, null), // a blind token in a rare group with ranks too close, a guess on the common group
+        (20, 0, null, null), // a blind one-kanji token in a rare group with ranks too close, a guess on the common group
         (21, 2, null, null), // a blind verb after a verb in a common group, a guess from the tokenizer that frequency leaves
         (22, 2, null, null), // a blind verb after a verb in a rare group, a guess on the frequent group
+        (23, 0, null, null), // a blind two-kanji token in a rare group with ranks too close, a guess from the tokenizer
     ];
 
     /// <summary>

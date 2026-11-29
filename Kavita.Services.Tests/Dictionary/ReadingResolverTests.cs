@@ -102,8 +102,8 @@ public class ReadingResolverTests
 
     private static ReadingInputs Inputs(IReadOnlyList<ReadingGroupDto>? groups, MarkedReadingResult? marked = null,
         string? choice = null, ReadingHintDto? hint = null, string? tokenReading = null, bool blind = false,
-        bool bound = false) =>
-        new(groups, marked, choice, hint, tokenReading, blind, bound);
+        bool bound = false, bool oneKanji = false) =>
+        new(groups, marked, choice, hint, tokenReading, blind, bound, oneKanji);
 
     private static IEnumerable<string> FirstReadings(ReadingsDto result) => result.Groups.Select(g => g.Readings[0]);
 
@@ -499,9 +499,27 @@ public class ReadingResolverTests
             ["もぐる", "くぐる"]
         },
         {
-            "ranks within five times keep 分's blind rare ふん first, whatever JMdict marks common",
+            "ranks within five times keep a blind rare ふん first in a word that isn't one kanji",
             Inputs(MinuteGroups, tokenReading: "ふん", blind: true),
             new ReadingsDto(ReadingLevel.Guess, ReadingSource.Tokenizer, null, "ふん", false, []),
+            ["ふん", "ぶん"]
+        },
+        {
+            "ranks within five times give 分's blind rare ふん, one kanji, to the common group, as a guess",
+            Inputs(MinuteGroups, tokenReading: "ふん", blind: true, oneKanji: true),
+            new ReadingsDto(ReadingLevel.Guess, ReadingSource.Dictionary, null, "ぶん", false, []),
+            ["ぶん", "ふん"]
+        },
+        {
+            "a bound blind rare ふん on one kanji keeps the tokenizer's group",
+            Inputs(MinuteGroups, tokenReading: "ふん", blind: true, bound: true, oneKanji: true),
+            new ReadingsDto(ReadingLevel.Guess, ReadingSource.Tokenizer, null, "ふん", false, []),
+            ["ふん", "ぶん"]
+        },
+        {
+            "a rare ふん on one kanji that the sentence chose keeps the tokenizer's group",
+            Inputs(MinuteGroups, tokenReading: "ふん", oneKanji: true),
+            new ReadingsDto(ReadingLevel.Likely, ReadingSource.Tokenizer, null, "ふん", false, []),
             ["ふん", "ぶん"]
         },
         {
@@ -774,6 +792,19 @@ public class ReadingResolverTests
 
         Assert.False(inputs.Bound);
         Assert.Equal((ReadingLevel.Guess, ReadingSource.Dictionary, "あさる"), (result.Level, result.Source, result.Pick));
+    }
+
+    [Theory]
+    [InlineData("塵", true)]
+    [InlineData("𠮟", true)] // outside the basic plane
+    [InlineData("々", true)]
+    [InlineData("堪える", false)]
+    [InlineData("河岸", false)]
+    [InlineData("ごみ", false)]
+    [InlineData("", false)]
+    public void IsOneKanji_IsOneKanjiAndNothingElse(string lemma, bool one)
+    {
+        Assert.Equal(one, ReadingResolver.IsOneKanji(lemma));
     }
 
     [Fact]

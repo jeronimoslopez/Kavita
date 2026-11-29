@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using Kavita.Models.DTOs.Dictionary;
 
 namespace Kavita.Services.Dictionary;
@@ -18,8 +19,10 @@ namespace Kavita.Services.Dictionary;
 /// <param name="Bound">The occurrence is a suffix or follows a numeral, where the tokenizer's reading is the counter's
 /// or the suffix's and often one frequency ranks low, or it's a verb right after a verb read in a common group, where
 /// the free verb's frequency says nothing</param>
+/// <param name="OneKanji">The word's lemma is a single kanji and nothing else, from <see cref="ReadingResolver.IsOneKanji"/>
+/// </param>
 public sealed record ReadingInputs(IReadOnlyList<ReadingGroupDto>? Groups, MarkedReadingResult? Marked, string? Choice,
-    ReadingHintDto? Hint, string? TokenReading, bool Blind, bool Bound = false);
+    ReadingHintDto? Hint, string? TokenReading, bool Blind, bool Bound = false, bool OneKanji = false);
 
 /// <summary>
 /// Orders a word's reading groups for one lookup and says how sure the first one is. The reader runs a TypeScript
@@ -69,15 +72,24 @@ public static class ReadingResolver
         else if (ReadingGroups.AnyHas(groups, inputs.TokenReading))
         {
             // A blind reading is no evidence, so a group far more frequent than the rest goes first. Without one the
-            // tokenizer's group stays first, since JMdict's common flag says nothing about which reading a sentence
-            // wants, as 堪える read こらえる shows. A bound occurrence keeps the tokenizer's reading, since 二本 read
-            // ぽん or 山 read さん as a suffix is the reading frequency ranks low
+            // tokenizer's group stays first, since for a word with okurigana or several kanji JMdict's common flag
+            // says nothing about which reading a sentence wants, as 堪える read こらえる shows. A lone kanji gives the
+            // tokenizer nothing to read it by, so there a rare group gives way to the first common one, as 塵 read
+            // ごみ gives way to ちり. A bound occurrence keeps the tokenizer's reading, since 二本 read ぽん or 山 read
+            // さん as a suffix is the reading frequency ranks low
             var tokenGroup = groups.First(g => g.Readings.Contains(inputs.TokenReading!));
             var frequent = inputs.Blind && !inputs.Bound ? FrequencyPick(groups) : null;
+            var common = groups.FirstOrDefault(g => g.Common);
             if (frequent != null && !ReferenceEquals(frequent, tokenGroup))
             {
                 (pick, source, level) = (frequent.Readings[0], ReadingSource.Dictionary, ReadingLevel.Guess);
                 first = frequent;
+            }
+            else if (frequent == null && inputs.Blind && !inputs.Bound && inputs.OneKanji && common != null
+                     && !tokenGroup.Common)
+            {
+                (pick, source, level) = (common.Readings[0], ReadingSource.Dictionary, ReadingLevel.Guess);
+                first = common;
             }
             else
             {
@@ -150,8 +162,15 @@ public static class ReadingResolver
         var groups = GroupsOf(word);
         var reading = TokenReading(block.Text, token.S, token.E, token.R, word);
         return new(groups, MarkedReading.Of(block.Text, token, block.Ruby, word.Lemma), choice, hint, reading,
-            block.Blind.Contains(token.S), IsBound(block.Text, token.S, word, before, HoldsCommon(groups, reading)));
+            block.Blind.Contains(token.S), IsBound(block.Text, token.S, word, before, HoldsCommon(groups, reading)),
+            IsOneKanji(word.Lemma));
     }
+
+    /// <returns>True when <paramref name="lemma"/> is one kanji and nothing else, such as 塵, and false for a word with
+    /// okurigana or several characters, such as 堪える or 河岸</returns>
+    public static bool IsOneKanji(string lemma) =>
+        lemma.Length > 0 && Rune.TryGetRuneAt(lemma, 0, out var rune) && rune.Utf16SequenceLength == lemma.Length
+        && MarkedReading.IsKanji(rune.Value);
 
     /// <returns>True when the first group holding <paramref name="reading"/> is one JMdict marks common, and false
     /// when there are no groups or none holds it</returns>
