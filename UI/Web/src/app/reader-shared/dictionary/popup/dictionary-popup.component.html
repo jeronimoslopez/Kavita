@@ -123,6 +123,22 @@
           <p class="dp-no-entry" data-testid="popup-no-entry">{{ t('no-entry') }}</p>
         }
 
+        @if (grammar().length > 0) {
+          <div class="dp-parts" data-testid="popup-grammar">
+            <p class="dp-label">{{ t('grammar') }}</p>
+            <ul class="dp-grammar">
+              @for (g of grammar(); track g.id) {
+                <li class="dp-grammar-row" data-testid="popup-grammar-note" [attr.data-id]="g.id">
+                  <span class="dp-grammar-level" data-testid="popup-grammar-level">{{ t('grammar-level-' + g.level) }}</span>
+                  <span class="dp-row-word" lang="ja" data-testid="popup-grammar-pattern">{{ g.pattern }}</span>
+                  <span class="dp-meta dp-grammar-meaning" data-testid="popup-grammar-meaning">{{ g.meaning }}</span>
+                </li>
+              }
+            </ul>
+            <p class="dp-ai-note" data-testid="popup-grammar-hint">{{ t('grammar-hint') }}</p>
+          </div>
+        }
+
         @if (parts().length > 0) {
           <div class="dp-parts">
             <p class="dp-label">{{ t('parts') }}</p>

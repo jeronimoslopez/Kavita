@@ -1,4 +1,5 @@
 import {DictionaryLookupResult} from '../../../_models/dictionary/dictionary';
+import {GrammarPattern} from '../grammar';
 
 /** What the popup shows for one lookup. `empty` is a lookup the server answered with nothing to look up */
 export type DictionaryPopupState =
@@ -23,6 +24,8 @@ export interface DictionaryPopupView {
   canChoose: boolean;
   /** Where reporting stands for the entry's spot. Null when the entry can't be reported, such as a phrase */
   report?: PopupReportState | null;
+  /** Grammar the tapped word may be part of, from grammarNotes. Empty or missing for a part or a phrase */
+  grammar?: readonly GrammarPattern[];
 }
 
 /**

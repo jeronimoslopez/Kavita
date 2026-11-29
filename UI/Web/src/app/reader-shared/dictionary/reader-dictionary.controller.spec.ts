@@ -16,9 +16,11 @@ import {AccountService} from '../../_services/account.service';
 import {DictionaryService} from '../../_services/dictionary.service';
 import {EVENTS, Message, MessageHubService} from '../../_services/message-hub.service';
 import {EpubHit} from './epub-locator';
+import {GrammarPattern} from './grammar';
 import {DictionaryPopupPresenter, PopupCloseReason, PopupHandlers} from './popup/dictionary-popup.presenter';
 import {DictionaryPopupView} from './popup/popup-state';
 import {
+  DICTIONARY_GRAMMAR,
   DICTIONARY_HIGHLIGHTER,
   DICTIONARY_WORD_LOCATOR,
   DISMISS_CLICK_WINDOW_MS,
@@ -64,6 +66,12 @@ function lookupResult(lemma: string, analysis: DictionaryLookupResult['analysis'
       {sub: 1, wordId: 3, surface: 'b', lemma: 'b', reading: 'b', senses: []}],
   };
 }
+
+/** 、新聞 overlaps the tapped 新聞社, and 朝刊と ends before it */
+const GRAMMAR: GrammarPattern[] = [
+  {id: 'near', level: 'N2', pattern: '～、新聞', meaning: 'near the tap', stems: ['、新聞']},
+  {id: 'before', level: 'N1', pattern: '～朝刊と', meaning: 'before the tap', stems: ['朝刊と']},
+];
 
 class FakeDictionary {
   pages: {chapterId: number, page: number, reply: Subject<EpubPageTokens | null>}[] = [];
@@ -186,6 +194,9 @@ describe('ReaderDictionaryController', () => {
   let controller: ReaderDictionaryController;
   let container: HTMLElement;
   let router: {navigate: ReturnType<typeof vi.fn>};
+  /** What the grammar loader answers, and how many times the controller called it */
+  let grammarList: () => Promise<readonly GrammarPattern[]>;
+  let grammarLoads: number;
 
   beforeEach(() => {
     dictionary = new FakeDictionary();
@@ -200,6 +211,8 @@ describe('ReaderDictionaryController', () => {
     document.body.appendChild(container);
     hit = hitOn(container.querySelector('p')!.firstChild as Text, 7, 10);
     router = {navigate: vi.fn(() => Promise.resolve(true))};
+    grammarList = () => Promise.resolve(GRAMMAR);
+    grammarLoads = 0;
 
     TestBed.configureTestingModule({
       providers: [
@@ -215,6 +228,10 @@ describe('ReaderDictionaryController', () => {
         {provide: DICTIONARY_HIGHLIGHTER, useValue: highlighter},
         {provide: AccountService, useValue: {currentUser: signal({username: 'reader'})}},
         {provide: Router, useValue: router},
+        {provide: DICTIONARY_GRAMMAR, useValue: () => {
+          grammarLoads++;
+          return grammarList();
+        }},
       ],
     });
     controller = TestBed.inject(ReaderDictionaryController);
@@ -921,6 +938,78 @@ describe('ReaderDictionaryController', () => {
 
       ready(EVENTS.DictionaryAnalysisReady, 5, [2]);
       expect(dictionary.pages).toHaveLength(1);
+    });
+  });
+
+  describe('grammar', () => {
+    const settle = () => new Promise(resolve => setTimeout(resolve));
+    const grammarIds = () => (presenter.view.grammar ?? []).map(g => g.id);
+
+    function openLocally(tokens = localTokens()) {
+      controller.setPage(5, 2);
+      dictionary.answerPage(0, tokens);
+      expect(controller.handleClick(click())).toBe(true);
+    }
+
+    it('shows the grammar the tapped word may be part of once the list loads', async () => {
+      openLocally();
+      expect(presenter.view.grammar).toEqual([]);
+
+      await settle();
+      expect(grammarIds()).toEqual(['near']);
+      expect(presenter.view.grammar?.[0]).toMatchObject({level: 'N2', pattern: '～、新聞', meaning: 'near the tap'});
+    });
+
+    it('shows no grammar on a part or a phrase, and shows it again after Back', async () => {
+      openLocally();
+      await settle();
+
+      presenter.handlers?.part(0);
+      expect(presenter.view.grammar).toEqual([]);
+      presenter.handlers?.back();
+      expect(grammarIds()).toEqual(['near']);
+
+      presenter.handlers?.phrase(0);
+      expect(presenter.view.grammar).toEqual([]);
+      presenter.handlers?.back();
+      expect(grammarIds()).toEqual(['near']);
+    });
+
+    it('loads the list once for every popup', async () => {
+      openLocally();
+      await settle();
+      controller.hidePopup();
+      expect(controller.handleClick(click())).toBe(true);
+
+      expect(grammarIds()).toEqual(['near']);
+      expect(grammarLoads).toBe(1);
+    });
+
+    it('tries the list again on the next open after it failed to load, and keeps the popup working', async () => {
+      grammarList = () => Promise.reject(new Error('offline'));
+      openLocally();
+      await settle();
+      expect(presenter.view.state).toMatchObject({kind: 'result'});
+      expect(presenter.view.grammar).toEqual([]);
+
+      grammarList = () => Promise.resolve(GRAMMAR);
+      controller.hidePopup();
+      expect(controller.handleClick(click())).toBe(true);
+      await settle();
+      expect(grammarIds()).toEqual(['near']);
+      expect(grammarLoads).toBe(2);
+    });
+
+    it('shows grammar from the page tokens when the server answers the lookup', async () => {
+      const tokens = localTokens();
+      tokens.words = {1: {lemma: '新聞社', reading: 'しんぶんしゃ', jlpt: null}};
+      openLocally(tokens);
+      expect(dictionary.lookups).toHaveLength(1);
+      await settle();
+
+      dictionary.answerLookup(0, lookupResult('新聞社'));
+      expect(presenter.view.state).toMatchObject({kind: 'result'});
+      expect(grammarIds()).toEqual(['near']);
     });
   });
 

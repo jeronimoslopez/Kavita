@@ -256,6 +256,33 @@ describe('DictionaryPopupComponent', () => {
     });
   });
 
+  it('lists possible grammar under the senses with its level, pattern and meaning, and a hint that it may not apply',
+    async () => {
+      const el = await show(view({kind: 'result', result: result()}, {grammar: [
+        {id: 'mai', level: 'N2', pattern: '～まい/まいか', meaning: 'Will not, or surely not', stems: ['るまい']},
+        {id: 'sura', level: 'N1', pattern: '～（で）すら', meaning: 'Even A', stems: ['すら']},
+      ]}));
+      const section = q(el, 'popup-grammar')!;
+      expect(section.textContent).toContain(strings.grammar);
+      expect(q(el, 'popup-grammar-hint')?.textContent).toBe(strings['grammar-hint']);
+      const rows = all(el, 'popup-grammar-note');
+      expect(rows.map(r => r.dataset['id'])).toEqual(['mai', 'sura']);
+      expect(all(el, 'popup-grammar-level').map(r => r.textContent)).toEqual(['N2', 'N1']);
+      expect(all(el, 'popup-grammar-pattern').map(r => r.textContent)).toEqual(['～まい/まいか', '～（で）すら']);
+      expect(q(el, 'popup-grammar-pattern')?.getAttribute('lang')).toBe('ja');
+      expect(all(el, 'popup-grammar-meaning').map(r => r.textContent)).toEqual(['Will not, or surely not', 'Even A']);
+      // After the senses
+      const senses = q(el, 'popup-senses')!;
+      expect(senses.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+  it('has no grammar section when nothing matched or the view leaves grammar out', async () => {
+    let el = await show(view({kind: 'result', result: result()}, {grammar: []}));
+    expect(q(el, 'popup-grammar')).toBeNull();
+    el = await show(view({kind: 'result', result: result()}));
+    expect(q(el, 'popup-grammar')).toBeNull();
+  });
+
   it('emits Back and Close', async () => {
     const el = await show(view({kind: 'result', result: result()}, {canGoBack: true}));
     let back = 0;
