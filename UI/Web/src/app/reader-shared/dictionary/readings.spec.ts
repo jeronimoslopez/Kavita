@@ -201,6 +201,13 @@ describe('isBound', () => {
       expect(isBound(text, s, pos)).toBe(bound);
     });
   }
+
+  it('is true for a verb after a verb, and false for anything else after one', () => {
+    expect(isBound('あり得る', 2, '動詞', '動詞')).toBe(true);
+    expect(isBound('あり得る', 2, '名詞', '動詞')).toBe(false);
+    expect(isBound('を得る', 1, '動詞', '名詞')).toBe(false);
+    expect(isBound('を得る', 1, '動詞', null)).toBe(false);
+  });
 });
 
 describe('unvoiceFirst', () => {

@@ -22,7 +22,8 @@ export interface ResolverInput {
   hint: ReadingHint | null;
   tokenReading: string | null;
   blind: boolean;
-  /** The occurrence is a suffix or follows a numeral, from isBound. A part or a phrase is never bound */
+  /** The occurrence is a suffix, follows a numeral or is a verb after a verb, from isBound. A part or a phrase is never
+   * bound */
   bound: boolean;
 }
 
@@ -208,9 +209,16 @@ export const SUFFIX_POS = '接尾辞';
 /** The characters a counter follows, besides the digits */
 const NUMERAL_KANJI = '〇一二三四五六七八九十百千万億兆数何幾';
 
-/** True when the word is a suffix or the character before the occurrence at `s` is a numeral, as the server's IsBound */
-export function isBound(text: string, s: number, pos: string): boolean {
-  return pos === SUFFIX_POS || (s > 0 && s <= text.length && isNumeral(text[s - 1]));
+/** The tokenizer's part of speech for a verb. A verb right after another is bound to it, as 得る is in あり得る */
+export const VERB_POS = '動詞';
+
+/**
+ * True when the word is a suffix, the character before the occurrence at `s` is a numeral, or the word and the word
+ * before it, whose part of speech is `beforePos`, are both verbs, as the server's IsBound
+ */
+export function isBound(text: string, s: number, pos: string, beforePos: string | null = null): boolean {
+  return pos === SUFFIX_POS || (s > 0 && s <= text.length && isNumeral(text[s - 1]))
+    || (pos === VERB_POS && beforePos === VERB_POS);
 }
 
 /** True for an ASCII or full-width digit, or a kanji that a counter follows, such as 二, 百 or 何 */

@@ -652,6 +652,21 @@ public class DictionaryServiceTests : AbstractDbTest
     {
         Entries = [new WordEntryDto(1502840, true, ["ぶん"], 300), new WordEntryDto(1502850, false, ["ふん"], 900)],
     };
+    /// <summary>
+    /// ある, a verb with one entry
+    /// </summary>
+    private static readonly StoredWord Aru = new(110, "ある", "動詞", false, "ある", 5, ["ある"], [Sense("1296400:1", "to be")], "lex1")
+    {
+        Entries = [new WordEntryDto(1296400, true, ["ある"])],
+    };
+    /// <summary>
+    /// 得る read うる in a common entry ranked 116413, and える in a common one ranked 754
+    /// </summary>
+    private static readonly StoredWord Uru = new(111, "得る", "動詞", false, "うる", null, ["うる", "える"],
+        [Sense("1454500:1", "to be able to"), Sense("1588760:1", "to get")], "lex1")
+    {
+        Entries = [new WordEntryDto(1454500, true, ["うる"], 116413), new WordEntryDto(1588760, true, ["える"], 754)],
+    };
 
     /// <summary>
     /// The opened file defines 翠苓, and another file of the series defines 馬閃
@@ -771,11 +786,14 @@ public class DictionaryServiceTests : AbstractDbTest
             // 分 read by fixed cost as the rare ふん, ranked too close to ぶん for frequency to decide
             new StoredBlock(20, "分だ", [new TokenDto(0, 1, Minute.Id, "ふん", null), new TokenDto(1, 2, null, null, null)])
                 { Blind = [0] },
+            // 得る after the verb ある read by fixed cost as うる, where frequency favours える
+            new StoredBlock(21, "あり得る", [new TokenDto(0, 2, Aru.Id, "あり", null), new TokenDto(2, 4, Uru.Id, "うる", null)])
+                { Blind = [2] },
         ]);
         _store.GetUnitAsync(file.Id, page, Arg.Any<CancellationToken>()).Returns(unit);
         GivenWords(Totemo, Karai, Nihongo, Nihon, Go, Kamisama, Kami, Ki, Suru, KiGaSuru, GaSuru, Shikaru, Tanaka,
             Blink, Hiraku, Hoshi, Jouzu, Kyou, Shoujo, Iu, Gaoshun, Midori, Rei, Uma, Suirei, Basen, Sou, Cho, Koto, Toki, Hon,
-            Yama, Hai, Dive, DiveUnder, Minute);
+            Yama, Hai, Dive, DiveUnder, Minute, Aru, Uru);
         GivenBookWords(file);
         GivenMarks(file.Id,
             book: [new WordMarkTotals(Hiraku.Id, 4, [new ReadingMarkTotal("あく", "あく", 1)]),
@@ -860,6 +878,7 @@ public class DictionaryServiceTests : AbstractDbTest
         (18, 3, null, null), // a blind token in a common group frequency doesn't favour, a guess on the frequent group
         (19, 0, null, null), // a token reading no group has, a guess on the frequent group
         (20, 0, null, null), // a blind token in a rare group with ranks too close, a guess on the common group
+        (21, 2, null, null), // a blind verb after a verb, a guess from the tokenizer that frequency leaves
     ];
 
     /// <summary>

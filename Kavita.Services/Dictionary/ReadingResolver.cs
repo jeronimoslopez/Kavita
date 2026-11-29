@@ -16,7 +16,8 @@ namespace Kavita.Services.Dictionary;
 /// that can't be had</param>
 /// <param name="Blind">The tokenizer chose the occurrence's reading by fixed cost alone</param>
 /// <param name="Bound">The occurrence is a suffix or follows a numeral, where the tokenizer's reading is the counter's
-/// or the suffix's and often sits in a group JMdict doesn't mark common</param>
+/// or the suffix's and often sits in a group JMdict doesn't mark common, or it's a verb right after a verb, where the
+/// free verb's frequency says nothing</param>
 public sealed record ReadingInputs(IReadOnlyList<ReadingGroupDto>? Groups, MarkedReadingResult? Marked, string? Choice,
     ReadingHintDto? Hint, string? TokenReading, bool Blind, bool Bound = false);
 
@@ -146,11 +147,16 @@ public static class ReadingResolver
     /// </summary>
     /// <param name="choice">The user's saved reading for the token's word in this series, or null</param>
     /// <param name="hint">The word's hint, or null</param>
+    /// <param name="before">The word of the token that ends where this one starts (<see cref="WordBefore"/>), or null</param>
     public static ReadingInputs ForToken(StoredBlock block, TokenDto token, StoredWord word, string? choice,
-        ReadingHintDto? hint) =>
+        ReadingHintDto? hint, StoredWord? before = null) =>
         new(GroupsOf(word), MarkedReading.Of(block.Text, token, block.Ruby, word.Lemma), choice, hint,
             TokenReading(block.Text, token.S, token.E, token.R, word), block.Blind.Contains(token.S),
-            IsBound(block.Text, token.S, word));
+            IsBound(block.Text, token.S, word, before));
+
+    /// <returns>The word id of the block's token that ends at <paramref name="s"/>, or null when there's no such token
+    /// or it has no word</returns>
+    public static long? WordBefore(StoredBlock block, int s) => block.Tokens.FirstOrDefault(t => t.E == s)?.W;
 
     /// <summary>
     /// The tokenizer's part of speech for a suffix, such as 家 read か after a surname
@@ -158,13 +164,21 @@ public static class ReadingResolver
     public const string SuffixPos = "接尾辞";
 
     /// <summary>
+    /// The tokenizer's part of speech for a verb. A verb right after another is bound to it, as 得る is in あり得る
+    /// </summary>
+    public const string VerbPos = "動詞";
+
+    /// <summary>
     /// The characters a counter follows, besides the digits
     /// </summary>
     private const string NumeralKanji = "〇一二三四五六七八九十百千万億兆数何幾";
 
-    /// <returns>True when the word is a suffix or the character before the occurrence is a numeral</returns>
-    public static bool IsBound(string text, int s, StoredWord word) =>
-        word.Pos == SuffixPos || (s > 0 && s <= text.Length && IsNumeral(text[s - 1]));
+    /// <param name="before">The word of the token that ends where the occurrence starts, or null</param>
+    /// <returns>True when the word is a suffix, the character before the occurrence is a numeral, or the word and
+    /// <paramref name="before"/> are both verbs</returns>
+    public static bool IsBound(string text, int s, StoredWord word, StoredWord? before = null) =>
+        word.Pos == SuffixPos || (s > 0 && s <= text.Length && IsNumeral(text[s - 1]))
+        || (word.Pos == VerbPos && before?.Pos == VerbPos);
 
     /// <returns>True for an ASCII or full-width digit, or a kanji that a counter follows, such as 二, 百 or 何</returns>
     public static bool IsNumeral(char ch) =>
