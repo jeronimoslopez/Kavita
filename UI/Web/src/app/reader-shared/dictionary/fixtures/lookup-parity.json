@@ -747,6 +747,29 @@
         "blind": [
           2
         ]
+      },
+      {
+        "index": 22,
+        "length": 4,
+        "tokens": [
+          [
+            0,
+            2,
+            112,
+            "よみ",
+            null
+          ],
+          [
+            2,
+            4,
+            113,
+            "すなどる",
+            null
+          ]
+        ],
+        "blind": [
+          2
+        ]
       }
     ],
     "words": {
@@ -2086,6 +2109,85 @@
             "rank": 754
           }
         ]
+      },
+      "112": {
+        "lemma": "読む",
+        "reading": "よむ",
+        "jlpt": 5,
+        "pos": "動詞",
+        "readings": [
+          "よむ"
+        ],
+        "senses": [
+          {
+            "key": "1557510:1",
+            "pos": [
+              "n"
+            ],
+            "gloss": [
+              "to read"
+            ]
+          }
+        ],
+        "entries": [
+          {
+            "seq": 1557510,
+            "common": true,
+            "readings": [
+              "よむ"
+            ],
+            "rank": 300
+          }
+        ]
+      },
+      "113": {
+        "lemma": "漁る",
+        "reading": "すなどる",
+        "jlpt": null,
+        "pos": "動詞",
+        "readings": [
+          "すなどる",
+          "いさる",
+          "あさる"
+        ],
+        "senses": [
+          {
+            "key": "1202430:1",
+            "pos": [
+              "n"
+            ],
+            "gloss": [
+              "to fish"
+            ]
+          },
+          {
+            "key": "1202440:1",
+            "pos": [
+              "n"
+            ],
+            "gloss": [
+              "to scavenge"
+            ]
+          }
+        ],
+        "entries": [
+          {
+            "seq": 1202430,
+            "common": false,
+            "readings": [
+              "すなどる",
+              "いさる"
+            ]
+          },
+          {
+            "seq": 1202440,
+            "common": true,
+            "readings": [
+              "あさる"
+            ],
+            "rank": 8545
+          }
+        ]
       }
     },
     "analysis": [
@@ -2134,7 +2236,8 @@
     "18": "潜ると潜る",
     "19": "潜る",
     "20": "分だ",
-    "21": "あり得る"
+    "21": "あり得る",
+    "22": "読み漁る"
   },
   "taps": [
     {
@@ -6079,6 +6182,102 @@
                 }
               ],
               "rank": 754
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "block": 22,
+        "s": 2,
+        "sub": null,
+        "phrase": null
+      },
+      "result": {
+        "word": {
+          "id": 113,
+          "surface": "漁る",
+          "lemma": "漁る",
+          "pos": "動詞",
+          "isProper": false,
+          "occurrenceReading": "すなどる",
+          "reading": "すなどる",
+          "readings": [
+            "すなどる",
+            "いさる",
+            "あさる"
+          ],
+          "jlpt": null
+        },
+        "senses": [
+          {
+            "key": "1202430:1",
+            "pos": [
+              "n"
+            ],
+            "gloss": [
+              "to fish"
+            ]
+          },
+          {
+            "key": "1202440:1",
+            "pos": [
+              "n"
+            ],
+            "gloss": [
+              "to scavenge"
+            ]
+          }
+        ],
+        "analysis": null,
+        "parts": [],
+        "partOf": [],
+        "readings": {
+          "level": "guess",
+          "source": "dictionary",
+          "shown": null,
+          "pick": "あさる",
+          "bookOnly": false,
+          "groups": [
+            {
+              "seq": 1202440,
+              "readings": [
+                "あさる"
+              ],
+              "common": true,
+              "senses": [
+                {
+                  "key": "1202440:1",
+                  "pos": [
+                    "n"
+                  ],
+                  "gloss": [
+                    "to scavenge"
+                  ]
+                }
+              ],
+              "rank": 8545
+            },
+            {
+              "seq": 1202430,
+              "readings": [
+                "すなどる",
+                "いさる"
+              ],
+              "common": false,
+              "senses": [
+                {
+                  "key": "1202430:1",
+                  "pos": [
+                    "n"
+                  ],
+                  "gloss": [
+                    "to fish"
+                  ]
+                }
+              ],
+              "rank": null
             }
           ]
         }

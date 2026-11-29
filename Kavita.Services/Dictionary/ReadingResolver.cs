@@ -16,8 +16,8 @@ namespace Kavita.Services.Dictionary;
 /// that can't be had</param>
 /// <param name="Blind">The tokenizer chose the occurrence's reading by fixed cost alone</param>
 /// <param name="Bound">The occurrence is a suffix or follows a numeral, where the tokenizer's reading is the counter's
-/// or the suffix's and often one frequency ranks low, or it's a verb right after a verb, where the free verb's
-/// frequency says nothing</param>
+/// or the suffix's and often one frequency ranks low, or it's a verb right after a verb read in a common group, where
+/// the free verb's frequency says nothing</param>
 public sealed record ReadingInputs(IReadOnlyList<ReadingGroupDto>? Groups, MarkedReadingResult? Marked, string? Choice,
     ReadingHintDto? Hint, string? TokenReading, bool Blind, bool Bound = false);
 
@@ -145,10 +145,18 @@ public static class ReadingResolver
     /// <param name="hint">The word's hint, or null</param>
     /// <param name="before">The word of the token that ends where this one starts (<see cref="WordBefore"/>), or null</param>
     public static ReadingInputs ForToken(StoredBlock block, TokenDto token, StoredWord word, string? choice,
-        ReadingHintDto? hint, StoredWord? before = null) =>
-        new(GroupsOf(word), MarkedReading.Of(block.Text, token, block.Ruby, word.Lemma), choice, hint,
-            TokenReading(block.Text, token.S, token.E, token.R, word), block.Blind.Contains(token.S),
-            IsBound(block.Text, token.S, word, before));
+        ReadingHintDto? hint, StoredWord? before = null)
+    {
+        var groups = GroupsOf(word);
+        var reading = TokenReading(block.Text, token.S, token.E, token.R, word);
+        return new(groups, MarkedReading.Of(block.Text, token, block.Ruby, word.Lemma), choice, hint, reading,
+            block.Blind.Contains(token.S), IsBound(block.Text, token.S, word, before, HoldsCommon(groups, reading)));
+    }
+
+    /// <returns>True when the first group holding <paramref name="reading"/> is one JMdict marks common, and false
+    /// when there are no groups or none holds it</returns>
+    public static bool HoldsCommon(IReadOnlyList<ReadingGroupDto>? groups, string? reading) =>
+        reading != null && groups?.FirstOrDefault(g => g.Readings.Contains(reading)) is { Common: true };
 
     /// <returns>The word id of the block's token that ends at <paramref name="s"/>, or null when there's no such token
     /// or it has no word</returns>
@@ -160,7 +168,8 @@ public static class ReadingResolver
     public const string SuffixPos = "接尾辞";
 
     /// <summary>
-    /// The tokenizer's part of speech for a verb. A verb right after another is bound to it, as 得る is in あり得る
+    /// The tokenizer's part of speech for a verb. A verb right after another is bound to it when its reading's group is
+    /// common, as 得る read うる is in あり得る
     /// </summary>
     public const string VerbPos = "動詞";
 
@@ -170,11 +179,15 @@ public static class ReadingResolver
     private const string NumeralKanji = "〇一二三四五六七八九十百千万億兆数何幾";
 
     /// <param name="before">The word of the token that ends where the occurrence starts, or null</param>
+    /// <param name="common">Whether the group holding the occurrence's reading is common, from
+    /// <see cref="HoldsCommon"/>. A rare reading after a verb is the tokenizer's cost and no sign of a compound, so it
+    /// stays free</param>
     /// <returns>True when the word is a suffix, the character before the occurrence is a numeral, or the word and
-    /// <paramref name="before"/> are both verbs</returns>
-    public static bool IsBound(string text, int s, StoredWord word, StoredWord? before = null) =>
+    /// <paramref name="before"/> are both verbs and <paramref name="common"/> holds. shimen's learning.is_bound is the
+    /// same rule</returns>
+    public static bool IsBound(string text, int s, StoredWord word, StoredWord? before = null, bool common = false) =>
         word.Pos == SuffixPos || (s > 0 && s <= text.Length && IsNumeral(text[s - 1]))
-        || (word.Pos == VerbPos && before?.Pos == VerbPos);
+        || (word.Pos == VerbPos && before?.Pos == VerbPos && common);
 
     /// <returns>True for an ASCII or full-width digit, or a kanji that a counter follows, such as 二, 百 or 何</returns>
     public static bool IsNumeral(char ch) =>

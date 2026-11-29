@@ -4,6 +4,7 @@ import {
   FREQUENCY_FACTOR,
   frequencyPick,
   groupKey,
+  holdsCommon,
   isBound,
   markedForResolver,
   readingGroups,
@@ -202,11 +203,26 @@ describe('isBound', () => {
     });
   }
 
-  it('is true for a verb after a verb, and false for anything else after one', () => {
-    expect(isBound('あり得る', 2, '動詞', '動詞')).toBe(true);
-    expect(isBound('あり得る', 2, '名詞', '動詞')).toBe(false);
-    expect(isBound('を得る', 1, '動詞', '名詞')).toBe(false);
-    expect(isBound('を得る', 1, '動詞', null)).toBe(false);
+  it('is true for a verb after a verb in a common group, and false for anything else after one', () => {
+    expect(isBound('あり得る', 2, '動詞', '動詞', true)).toBe(true);
+    expect(isBound('あり得る', 2, '動詞', '動詞', false)).toBe(false);
+    expect(isBound('あり得る', 2, '名詞', '動詞', true)).toBe(false);
+    expect(isBound('を得る', 1, '動詞', '名詞', true)).toBe(false);
+    expect(isBound('を得る', 1, '動詞', null, true)).toBe(false);
+  });
+});
+
+describe('holdsCommon', () => {
+  const fish = [
+    {seq: 1, readings: ['すなどる', 'いさる'], common: false, senses: [], rank: null},
+    {seq: 2, readings: ['あさる'], common: true, senses: [], rank: 8545},
+  ];
+
+  it('reads the first group holding the reading', () => {
+    expect(holdsCommon(fish, 'あさる')).toBe(true);
+    expect(holdsCommon(fish, 'いさる')).toBe(false);
+    expect(holdsCommon(fish, 'ぱちぱち')).toBe(false);
+    expect(holdsCommon(fish, null)).toBe(false);
   });
 });
 

@@ -753,6 +753,41 @@ public class ReadingResolverTests
         Assert.False(ReadingResolver.ForToken(block, block.Tokens[1], Get, null, null).Bound);
     }
 
+    /// <summary>
+    /// 漁る read すなどる or いさる in an entry that isn't common and has no rank, and あさる in a common one ranked 8545
+    /// </summary>
+    private static StoredWord Fish => new(8, "漁る", "動詞", false, "すなどる", null, ["すなどる", "いさる", "あさる"],
+        [Sense("1202430:1"), Sense("1202440:1")], "lex")
+    {
+        Entries = [new WordEntryDto(1202430, false, ["すなどる", "いさる"]), new WordEntryDto(1202440, true, ["あさる"], 8545)],
+    };
+
+    [Fact]
+    public void ForToken_OfAVerbAfterAVerbInARareGroupIsFree()
+    {
+        // 漁る after the verb ある, read すなどる by fixed cost in a group that isn't common
+        var block = new StoredBlock(0, "あり漁る",
+            [new TokenDto(0, 2, Aru.Id, "あり", null), new TokenDto(2, 4, Fish.Id, "すなどる", null)]) { Blind = [2] };
+
+        var inputs = ReadingResolver.ForToken(block, block.Tokens[1], Fish, null, null, Aru);
+        var result = ReadingResolver.Resolve(inputs);
+
+        Assert.False(inputs.Bound);
+        Assert.Equal((ReadingLevel.Guess, ReadingSource.Dictionary, "あさる"), (result.Level, result.Source, result.Pick));
+    }
+
+    [Fact]
+    public void HoldsCommon_ReadsTheFirstGroupHoldingTheReading()
+    {
+        var groups = ReadingGroups.Of(Fish);
+
+        Assert.True(ReadingResolver.HoldsCommon(groups, "あさる"));
+        Assert.False(ReadingResolver.HoldsCommon(groups, "いさる"));
+        Assert.False(ReadingResolver.HoldsCommon(groups, "ぱちぱち"));
+        Assert.False(ReadingResolver.HoldsCommon(groups, null));
+        Assert.False(ReadingResolver.HoldsCommon(null, "あさる"));
+    }
+
     [Fact]
     public void WordBefore_IsTheWordOfTheTokenEndingThere()
     {
