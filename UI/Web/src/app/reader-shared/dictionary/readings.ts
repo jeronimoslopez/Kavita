@@ -148,17 +148,15 @@ export function resolveReadings(input: ResolverInput): LookupReadings {
   } else if (hint !== null && has(hint.reading) !== undefined) {
     [pick, source, level] = [hint.reading, hint.source, 'likely'];
   } else if (tokenReading !== null && has(tokenReading) !== undefined) {
-    // A blind reading is no evidence. A group far more frequent than the rest goes first, and without one a rare group
-    // holding the reading gives way to the first common group. A bound occurrence keeps it, since 二本 read ぽん or 山
-    // read さん as a suffix is the reading JMdict files as rare
+    // A blind reading is no evidence, so a group far more frequent than the rest goes first. Without one the
+    // tokenizer's group stays first, since JMdict's common flag says nothing about which reading a sentence wants, as
+    // 堪える read こらえる shows. A bound occurrence keeps the tokenizer's reading, since 二本 read ぽん or 山 read さん
+    // as a suffix is the reading frequency ranks low
     const tokenGroup = has(tokenReading)!;
     const frequent = blind && !bound ? frequencyPick(groups) : null;
-    const common = groups.find(g => g.common);
     if (frequent !== null && frequent !== tokenGroup) {
       [pick, source, level] = [frequent.readings[0], 'dictionary', 'guess'];
       first = frequent;
-    } else if (frequent === null && blind && !bound && common !== undefined && !tokenGroup.common) {
-      [pick, source, level] = [common.readings[0], 'dictionary', 'guess'];
     } else {
       [pick, source, level] = [tokenReading, 'tokenizer', blind ? 'guess' : 'likely'];
     }

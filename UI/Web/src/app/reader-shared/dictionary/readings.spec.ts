@@ -260,9 +260,9 @@ describe('resolveReadings', () => {
   const cases: {name: string, input: ResolverInput, level: string, source: string, shown: string | null,
     pick: string | null, bookOnly: boolean, firsts: string[]}[] = [
     {
-      name: '瞬く read しばたたく by fixed cost gives way to the common group, a guess from the dictionary',
+      name: '瞬く read しばたたく by fixed cost with no ranks keeps its rare group, a guess from the tokenizer',
       input: input({tokenReading: 'しばたたく', blind: true}),
-      level: 'guess', source: 'dictionary', shown: null, pick: 'またたく', bookOnly: false, firsts: ['またたく', 'しばたたく', 'めたたく'],
+      level: 'guess', source: 'tokenizer', shown: null, pick: 'しばたたく', bookOnly: false, firsts: ['しばたたく', 'またたく', 'めたたく'],
     },
     {
       name: 'a bound reading by fixed cost in a rare group stays a guess from the tokenizer',
@@ -409,9 +409,9 @@ describe('resolveReadings', () => {
       level: 'guess', source: 'dictionary', shown: null, pick: 'もぐる', bookOnly: false, firsts: ['もぐる', 'くぐる'],
     },
     {
-      name: 'ranks within five times leave 分\'s blind rare ふん to the common group rule',
+      name: 'ranks within five times keep 分\'s blind rare ふん first, whatever JMdict marks common',
       input: input({groups: minute, tokenReading: 'ふん', blind: true}),
-      level: 'guess', source: 'dictionary', shown: null, pick: 'ぶん', bookOnly: false, firsts: ['ぶん', 'ふん'],
+      level: 'guess', source: 'tokenizer', shown: null, pick: 'ふん', bookOnly: false, firsts: ['ふん', 'ぶん'],
     },
     {
       name: 'ranks within five times keep 分\'s blind common ぶん from the tokenizer',

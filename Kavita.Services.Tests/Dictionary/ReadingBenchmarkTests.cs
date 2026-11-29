@@ -136,8 +136,7 @@ public class ReadingBenchmarkTests(ITestOutputHelper outputHelper) : AbstractDbT
 
     /// <summary>
     /// Which of <see cref="ReadingResolver.Resolve"/>'s rules decides a lookup with no furigana, choice or hint, the
-    /// group that rule opens on, and, for the two rules shimen's twin lacks, the group the next rule would open on
-    /// without it
+    /// group that rule opens on, and, for the voiced-counter rule, the group the next rule would open on without it
     /// </summary>
     /// <remarks>It follows Resolve's branches. A change to Resolve that this misses shows as a mismatch in the
     /// summary, where the group named here isn't the one the lookup opened on</remarks>
@@ -148,10 +147,7 @@ public class ReadingBenchmarkTests(ITestOutputHelper outputHelper) : AbstractDbT
         {
             var tokenGroup = groups.First(g => g.Readings.Contains(inputs.TokenReading!));
             var frequent = inputs.Blind && !inputs.Bound ? ReadingResolver.FrequencyPick(groups) : null;
-            var common = groups.FirstOrDefault(g => g.Common);
             if (frequent != null && !ReferenceEquals(frequent, tokenGroup)) return ("frequency", frequent, null);
-            if (frequent == null && inputs.Blind && !inputs.Bound && common != null && !tokenGroup.Common)
-                return ("common", common, tokenGroup);
             return ("tokenizer", tokenGroup, null);
         }
         var fallback = ReadingResolver.FrequencyPick(groups) ?? groups[0];
@@ -214,8 +210,8 @@ public class ReadingBenchmarkTests(ITestOutputHelper outputHelper) : AbstractDbT
     /// <param name="Rule">The resolver's rule that decided it, from <see cref="Decision"/></param>
     /// <param name="Decided">The group that rule opens on, which is <paramref name="Opened"/> unless the resolver
     /// changed in a way <see cref="Decision"/> doesn't follow</param>
-    /// <param name="Without">For the common-entry-first and voiced-counter rules, the group the lookup would open on
-    /// without the rule, and null otherwise</param>
+    /// <param name="Without">For the voiced-counter rule, the group the lookup would open on without the rule, and null
+    /// otherwise</param>
     private sealed record UseLine(
         [property: JsonPropertyName("id")] string Id,
         [property: JsonPropertyName("lemma")] string Lemma,
@@ -427,7 +423,7 @@ public class ReadingBenchmarkTests(ITestOutputHelper outputHelper) : AbstractDbT
             lemmas = byWord.Count,
             not_scored = new { unnamed = counts.Sum(c => c.Unnamed), ambiguous = counts.Sum(c => c.Ambiguous) },
             // How each of the resolver's rules scored where it decided, and how the group it would open without the
-            // rule scores, for the two rules shimen lacks
+            // rule scores, for the voiced-counter rule
             rules = uses.GroupBy(u => u.Rule, StringComparer.Ordinal).OrderBy(g => g.Key, StringComparer.Ordinal)
                 .ToDictionary(g => g.Key, g => new
                 {

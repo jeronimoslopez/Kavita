@@ -5943,30 +5943,11 @@
         "partOf": [],
         "readings": {
           "level": "guess",
-          "source": "dictionary",
+          "source": "tokenizer",
           "shown": null,
-          "pick": "ぶん",
+          "pick": "ふん",
           "bookOnly": false,
           "groups": [
-            {
-              "seq": 1502840,
-              "readings": [
-                "ぶん"
-              ],
-              "common": true,
-              "senses": [
-                {
-                  "key": "1502840:1",
-                  "pos": [
-                    "n"
-                  ],
-                  "gloss": [
-                    "part"
-                  ]
-                }
-              ],
-              "rank": 300
-            },
             {
               "seq": 1502850,
               "readings": [
@@ -5985,6 +5966,25 @@
                 }
               ],
               "rank": 900
+            },
+            {
+              "seq": 1502840,
+              "readings": [
+                "ぶん"
+              ],
+              "common": true,
+              "senses": [
+                {
+                  "key": "1502840:1",
+                  "pos": [
+                    "n"
+                  ],
+                  "gloss": [
+                    "part"
+                  ]
+                }
+              ],
+              "rank": 300
             }
           ]
         }

@@ -16,8 +16,8 @@ namespace Kavita.Services.Dictionary;
 /// that can't be had</param>
 /// <param name="Blind">The tokenizer chose the occurrence's reading by fixed cost alone</param>
 /// <param name="Bound">The occurrence is a suffix or follows a numeral, where the tokenizer's reading is the counter's
-/// or the suffix's and often sits in a group JMdict doesn't mark common, or it's a verb right after a verb, where the
-/// free verb's frequency says nothing</param>
+/// or the suffix's and often one frequency ranks low, or it's a verb right after a verb, where the free verb's
+/// frequency says nothing</param>
 public sealed record ReadingInputs(IReadOnlyList<ReadingGroupDto>? Groups, MarkedReadingResult? Marked, string? Choice,
     ReadingHintDto? Hint, string? TokenReading, bool Blind, bool Bound = false);
 
@@ -68,20 +68,16 @@ public static class ReadingResolver
         }
         else if (ReadingGroups.AnyHas(groups, inputs.TokenReading))
         {
-            // A blind reading is no evidence. A group far more frequent than the rest goes first, and without one a
-            // rare group holding the reading gives way to the first common group. A bound occurrence keeps it, since
-            // 二本 read ぽん or 山 read さん as a suffix is the reading JMdict files as rare
+            // A blind reading is no evidence, so a group far more frequent than the rest goes first. Without one the
+            // tokenizer's group stays first, since JMdict's common flag says nothing about which reading a sentence
+            // wants, as 堪える read こらえる shows. A bound occurrence keeps the tokenizer's reading, since 二本 read
+            // ぽん or 山 read さん as a suffix is the reading frequency ranks low
             var tokenGroup = groups.First(g => g.Readings.Contains(inputs.TokenReading!));
             var frequent = inputs.Blind && !inputs.Bound ? FrequencyPick(groups) : null;
-            var common = groups.FirstOrDefault(g => g.Common);
             if (frequent != null && !ReferenceEquals(frequent, tokenGroup))
             {
                 (pick, source, level) = (frequent.Readings[0], ReadingSource.Dictionary, ReadingLevel.Guess);
                 first = frequent;
-            }
-            else if (frequent == null && inputs.Blind && !inputs.Bound && common != null && !tokenGroup.Common)
-            {
-                (pick, source, level) = (common.Readings[0], ReadingSource.Dictionary, ReadingLevel.Guess);
             }
             else
             {
