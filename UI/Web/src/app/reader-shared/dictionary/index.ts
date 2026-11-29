@@ -39,3 +39,8 @@ export type {FuriSegment} from './furigana';
 
 /** `posLabel(code)` returns a short English label for a JMdict part-of-speech code, and `posLabels(codes)` the labels without repeats */
 export {posLabel, posLabels} from './pos';
+
+/** `grammarNotes(patterns, text, tokens, index)` returns the grammar entries a tap on a top-level token may be part of, and `loadGrammarPatterns()` the usable entries of the copied grammar list */
+export {grammarNotes, grammarSpan, loadGrammarPatterns, usablePatterns} from './grammar';
+/** One entry of the grammar list and its level */
+export type {GrammarPattern, GrammarLevel} from './grammar';

@@ -1,0 +1,3816 @@
+[
+ {
+  "id": "ageku",
+  "level": "N2",
+  "pattern": "～あげく（に）",
+  "meaning": "After much effort or trouble, A ends in B, usually an unwelcome result.",
+  "stems": [
+   "あげく",
+   "挙げ句",
+   "挙句"
+  ]
+ },
+ {
+  "id": "amari",
+  "level": "N2",
+  "pattern": "～あまり（に）",
+  "meaning": "So much A (a feeling or effort) that it causes B. Not あまり 'not very' or 余り 'a little over'.",
+  "stems": [
+   "あまり",
+   "余り"
+  ]
+ },
+ {
+  "id": "ijou-wa",
+  "level": "N2",
+  "pattern": "～以上（は）",
+  "meaning": "Since A is the case, B must or will follow (duty, resolve). Not 以上 'more than' a number.",
+  "stems": [
+   "以上"
+  ]
+ },
+ {
+  "id": "ue-wa",
+  "level": "N2",
+  "pattern": "～上は",
+  "meaning": "Now that A has been decided or has happened, B must follow. Formal, like 以上は.",
+  "stems": [
+   "上は"
+  ]
+ },
+ {
+  "id": "you-de-wa-nai-ka",
+  "level": "N2",
+  "pattern": "～（よ）うではないか/（よ）うじゃないか",
+  "meaning": "Volitional + ではないか, a public call to act together, 'let us A'. Not a negative question.",
+  "stems": [
+   "うではないか",
+   "うじゃないか",
+   "うではありません"
+  ]
+ },
+ {
+  "id": "uru",
+  "level": "N2",
+  "pattern": "～得る/得ない",
+  "meaning": "Stem + 得る (うる/える), A can happen. 得ない, A cannot happen. Not 得る 'obtain' after を.",
+  "stems": [
+   "得る",
+   "得ない",
+   "得ず",
+   "得た",
+   "ありうる",
+   "ありえ",
+   "りうる",
+   "しうる"
+  ]
+ },
+ {
+  "id": "kai-ga-aru",
+  "level": "N2",
+  "pattern": "～甲斐があって/甲斐がある/甲斐がない/甲斐もなく",
+  "meaning": "The effort of A paid off (甲斐があって), or was in vain (甲斐もなく).",
+  "stems": [
+   "甲斐",
+   "かいがあ",
+   "かいもな",
+   "かいがな"
+  ]
+ },
+ {
+  "id": "kikkake",
+  "level": "N2",
+  "pattern": "～がきっかけで/がきっかけになって/をきっかけに（して）/をきっかけとして",
+  "meaning": "A served as the trigger for B to begin. Marks a starting event, not an ongoing cause.",
+  "stems": [
+   "きっかけ",
+   "切っ掛け"
+  ]
+ },
+ {
+  "id": "kagiri",
+  "level": "N2",
+  "pattern": "～限り（は）/限りでは",
+  "meaning": "As long as A holds, to the utmost of A (できる限り), or as far as A goes (知る限りでは).",
+  "stems": [
+   "限り",
+   "かぎり"
+  ]
+ },
+ {
+  "id": "keiki",
+  "level": "N2",
+  "pattern": "～が契機で/が契機になって/を契機に（して）/を契機として",
+  "meaning": "A served as the turning point or occasion for B (a formal きっかけ).",
+  "stems": [
+   "契機"
+  ]
+ },
+ {
+  "id": "kakeru",
+  "level": "N2",
+  "pattern": "～かけだ/かける",
+  "meaning": "Stem + かけ, an action begun and left half done, or about to happen. Not かける 'hang, call'.",
+  "stems": [
+   "かけの",
+   "かけだ",
+   "かけで"
+  ]
+ },
+ {
+  "id": "gachi",
+  "level": "N2",
+  "pattern": "～がちだ",
+  "meaning": "Stem or noun + がち, tends to happen often, usually something unwanted (遅れがち).",
+  "stems": [
+   "がち"
+  ]
+ },
+ {
+  "id": "ka-to-iu-to",
+  "level": "N2",
+  "pattern": "～かというと/かといえば",
+  "meaning": "Raises a natural assumption only to deny it, 'does that mean A? Not necessarily'.",
+  "stems": [
+   "かというと",
+   "かといえば",
+   "かと言うと",
+   "かと言えば"
+  ]
+ },
+ {
+  "id": "ka-to-omoeba",
+  "level": "N2",
+  "pattern": "～かと思えば",
+  "meaning": "Just when A seemed true, the opposite B happened, or A in some cases and B in others.",
+  "stems": [
+   "かと思えば",
+   "かとおもえば"
+  ]
+ },
+ {
+  "id": "ka-nai-ka-no-uchi-ni",
+  "level": "N2",
+  "pattern": "～か～ないかのうちに",
+  "meaning": "B happened at the very moment A was or was not yet done, 'no sooner had A than B'.",
+  "stems": [
+   "ないかのうち"
+  ]
+ },
+ {
+  "id": "kaneru",
+  "level": "N2",
+  "pattern": "～かねる/かねない",
+  "meaning": "Stem + かねる, cannot do A (polite refusal). Stem + かねない, A (a bad result) could happen.",
+  "stems": [
+   "かね"
+  ]
+ },
+ {
+  "id": "ka-no-you-da",
+  "level": "N2",
+  "pattern": "～かのようだ",
+  "meaning": "As if A, though A is not really the case.",
+  "stems": [
+   "かのよう",
+   "かの様"
+  ]
+ },
+ {
+  "id": "kara-ii-you-na-mono-no",
+  "level": "N2",
+  "pattern": "～からいいようなものの",
+  "meaning": "It turned out fine because of A, but it could have gone badly, usually before a rebuke.",
+  "stems": [
+   "いいようなものの",
+   "よいようなものの"
+  ]
+ },
+ {
+  "id": "kara-koso",
+  "level": "N2",
+  "pattern": "～からこそ",
+  "meaning": "Precisely because of A, stressing that reason over others.",
+  "stems": [
+   "からこそ"
+  ]
+ },
+ {
+  "id": "kara-shite",
+  "level": "N2",
+  "pattern": "～からして",
+  "meaning": "Even A, the most basic example, already shows it, or judging from A. Usually critical.",
+  "stems": [
+   "からして"
+  ]
+ },
+ {
+  "id": "kara-to-itte",
+  "level": "N2",
+  "pattern": "～からといって",
+  "meaning": "Just because A does not mean B, followed by a negative.",
+  "stems": [
+   "からといって",
+   "からと言って",
+   "からって"
+  ]
+ },
+ {
+  "id": "kara-ni-wa",
+  "level": "N2",
+  "pattern": "～からには",
+  "meaning": "Now that A (a commitment or choice), one must or will see B through.",
+  "stems": [
+   "からには"
+  ]
+ },
+ {
+  "id": "kawari-ni",
+  "level": "N2",
+  "pattern": "～代わりに",
+  "meaning": "In return for A, B, or A comes with B as its trade-off. Not plain 'instead of N'.",
+  "stems": [
+   "代わりに",
+   "かわりに",
+   "代りに"
+  ]
+ },
+ {
+  "id": "gimi",
+  "level": "N2",
+  "pattern": "～気味",
+  "meaning": "Stem or noun + 気味, a slight sign of A (風邪気味, 減少気味). Not 気味が悪い 'creepy'.",
+  "stems": [
+   "気味",
+   "ぎみ"
+  ]
+ },
+ {
+  "id": "kiri",
+  "level": "N2",
+  "pattern": "～きり/きりだ",
+  "meaning": "Only A (二人きり), or after A once, nothing further (出たきり). Not はっきり or 思い切り.",
+  "stems": [
+   "たきり",
+   "きりだ",
+   "きりで",
+   "人きり",
+   "それきり",
+   "度きり",
+   "回きり",
+   "きりの"
+  ]
+ },
+ {
+  "id": "ge",
+  "level": "N2",
+  "pattern": "～げ",
+  "meaning": "Adjective or verb stem + げ, appears to be A (寂しげ, 言いたげ).",
+  "stems": [
+   "しげ",
+   "ありげ",
+   "たげ"
+  ]
+ },
+ {
+  "id": "koto-kara",
+  "level": "N2",
+  "pattern": "～ことから",
+  "meaning": "From the fact that A, giving the reason for a name, judgment or result.",
+  "stems": [
+   "ことから"
+  ]
+ },
+ {
+  "id": "koto-da-kara",
+  "level": "N2",
+  "pattern": "～ことだから",
+  "meaning": "N のことだから, given what N is like, B surely follows.",
+  "stems": [
+   "のことだから",
+   "のことですから"
+  ]
+ },
+ {
+  "id": "koto-naku",
+  "level": "N2",
+  "pattern": "～ことなく",
+  "meaning": "Without doing A, or without A ever happening (a formal ないで).",
+  "stems": [
+   "ことなく",
+   "こと無く"
+  ]
+ },
+ {
+  "id": "goto-ni",
+  "level": "N2",
+  "pattern": "～ごとに",
+  "meaning": "Every or each A (家ごとに), or every time A happens.",
+  "stems": [
+   "ごとに",
+   "ごとの",
+   "毎に"
+  ]
+ },
+ {
+  "id": "koto-ni-wa-naranai",
+  "level": "N2",
+  "pattern": "～ことにはならない",
+  "meaning": "Doing A does not count as B (写しただけでは書いたことにはならない).",
+  "stems": [
+   "ことにはならな",
+   "ことにならな"
+  ]
+ },
+ {
+  "id": "koto-wa-ga",
+  "level": "N2",
+  "pattern": "～ことは～が",
+  "meaning": "A ことは A が, concedes that A is so, with a reservation. Not the topic noun こと + は.",
+  "stems": [
+   "ことは"
+  ]
+ },
+ {
+  "id": "sai",
+  "level": "N2",
+  "pattern": "～際は/際に（は）",
+  "meaning": "On the occasion of A, when doing A (a formal 時). Not 実際に or 国際.",
+  "stems": [
+   "際に",
+   "際は",
+   "さいに",
+   "際の",
+   "際、"
+  ]
+ },
+ {
+  "id": "zaru-wo-enai",
+  "level": "N2",
+  "pattern": "～ざるを得ない",
+  "meaning": "Have no choice but to A (せざるを得ない).",
+  "stems": [
+   "ざるを"
+  ]
+ },
+ {
+  "id": "shidai",
+  "level": "N2",
+  "pattern": "～次第/次第だ/次第で（は）",
+  "meaning": "Stem + 次第, as soon as A. N 次第で, depending on N. 次第だ, how it came about. Not 次第に.",
+  "stems": [
+   "次第",
+   "しだい"
+  ]
+ },
+ {
+  "id": "sue-ni",
+  "level": "N2",
+  "pattern": "～末（に）",
+  "meaning": "After a long A (議論の末), finally B. Not 末 'end' of a month or year (月末, 年末).",
+  "stems": [
+   "の末",
+   "た末",
+   "だ末"
+  ]
+ },
+ {
+  "id": "zu-ni-sumu",
+  "level": "N2",
+  "pattern": "～ずにすむ/ないですむ/なくてすむ",
+  "meaning": "Manages to get by without A, an expected burden avoided.",
+  "stems": [
+   "ずにす",
+   "ずに済",
+   "ないですむ",
+   "ないで済",
+   "なくてすむ",
+   "なくて済",
+   "なくてすん"
+  ]
+ },
+ {
+  "id": "zu-ni-wa-irarenai",
+  "level": "N2",
+  "pattern": "～ずにはいられない/ないではいられない",
+  "meaning": "Cannot help doing A, cannot hold back.",
+  "stems": [
+   "ずにはいられ",
+   "ないではいられ"
+  ]
+ },
+ {
+  "id": "tai-bakari-ni",
+  "level": "N2",
+  "pattern": "～たいばかりに/ほしいばかりに",
+  "meaning": "Only because one so badly wanted A, B (something costly or unwanted) followed.",
+  "stems": [
+   "たいばかりに",
+   "しいばかりに"
+  ]
+ },
+ {
+  "id": "dake-atte",
+  "level": "N2",
+  "pattern": "～だけあって/だけに/だけのことはある",
+  "meaning": "As expected of A, B fits (だけあって), or all the more because of A (だけに). Not だけ 'only'.",
+  "stems": [
+   "だけあって",
+   "だけのことは",
+   "だけに"
+  ]
+ },
+ {
+  "id": "ta-tokoro",
+  "level": "N2",
+  "pattern": "～たところ",
+  "meaning": "Did A and then found B (an outcome or discovery). Not ところ 'place' or 'just about to'.",
+  "stems": [
+   "たところ",
+   "だところ"
+  ]
+ },
+ {
+  "id": "ta-tokoro-ga",
+  "level": "N2",
+  "pattern": "～たところが",
+  "meaning": "Did A, but B turned out against expectation.",
+  "stems": [
+   "たところが",
+   "だところが"
+  ]
+ },
+ {
+  "id": "ta-tokoro-de",
+  "level": "N2",
+  "pattern": "～たところで",
+  "meaning": "Even if one does A, B (no good result) follows. Not ところで 'by the way'.",
+  "stems": [
+   "たところで",
+   "だところで"
+  ]
+ },
+ {
+  "id": "ta-totan",
+  "level": "N2",
+  "pattern": "～たとたん（に）",
+  "meaning": "The moment A happened, B (unexpected) happened.",
+  "stems": [
+   "とたん",
+   "途端"
+  ]
+ },
+ {
+  "id": "kkonai",
+  "level": "N2",
+  "pattern": "～っこない",
+  "meaning": "Stem + っこない, there is no way A will happen (casual).",
+  "stems": [
+   "っこない",
+   "っこありません"
+  ]
+ },
+ {
+  "id": "tsutsu",
+  "level": "N2",
+  "pattern": "～つつ（も）",
+  "meaning": "Stem + つつ, while doing A (a formal ながら). つつも, although A. Not つつある.",
+  "stems": [
+   "つつ"
+  ]
+ },
+ {
+  "id": "tsutsu-aru",
+  "level": "N2",
+  "pattern": "～つつある",
+  "meaning": "Stem + つつある, A is gradually under way (増えつつある).",
+  "stems": [
+   "つつあ"
+  ]
+ },
+ {
+  "id": "ppanashi",
+  "level": "N2",
+  "pattern": "～っぱなし",
+  "meaning": "Stem + っぱなし, left in a state after A, or doing A nonstop (立ちっぱなし).",
+  "stems": [
+   "っぱなし",
+   "っ放し"
+  ]
+ },
+ {
+  "id": "ppoi",
+  "level": "N2",
+  "pattern": "～っぽい",
+  "meaning": "Has the feel of A, or tends to A (子どもっぽい, 忘れっぽい).",
+  "stems": [
+   "っぽ"
+  ]
+ },
+ {
+  "id": "te-kara-de-nai-to",
+  "level": "N2",
+  "pattern": "～てからでないと/てからでなければ",
+  "meaning": "B is impossible until A has been done first.",
+  "stems": [
+   "からでないと",
+   "からでなければ",
+   "からでなくては"
+  ]
+ },
+ {
+  "id": "te-demo",
+  "level": "N2",
+  "pattern": "～てでも",
+  "meaning": "Even by going so far as A (a drastic means), one wants B. Not でも 'but' or 'even'.",
+  "stems": [
+   "てでも",
+   "ででも"
+  ]
+ },
+ {
+  "id": "de-wa-arumai-ka",
+  "level": "N2",
+  "pattern": "～（の）ではあるまいか",
+  "meaning": "Isn't it the case that A? A cautious, formal conjecture.",
+  "stems": [
+   "あるまいか"
+  ]
+ },
+ {
+  "id": "te-wa-irarenai",
+  "level": "N2",
+  "pattern": "～てはいられない",
+  "meaning": "Cannot afford to keep doing A, things are pressing.",
+  "stems": [
+   "てはいられ",
+   "ではいられ",
+   "てもいられ",
+   "ちゃいられ"
+  ]
+ },
+ {
+  "id": "te-bakari-wa-irarenai",
+  "level": "N2",
+  "pattern": "～てばかりはいられない/てばかりもいられない",
+  "meaning": "Cannot just keep doing A forever, one must act.",
+  "stems": [
+   "ばかりはいられ",
+   "ばかりもいられ"
+  ]
+ },
+ {
+  "id": "te-hajimete",
+  "level": "N2",
+  "pattern": "～てはじめて",
+  "meaning": "Only after A does B happen or become clear. Not で初めて 'first time in a place'.",
+  "stems": [
+   "てはじめて",
+   "て初めて",
+   "ではじめて",
+   "で初めて"
+  ]
+ },
+ {
+  "id": "de-wa-sumasarenai",
+  "level": "N2",
+  "pattern": "～ではすまされない",
+  "meaning": "Saying or doing A will not be excused (知らなかったではすまされない).",
+  "stems": [
+   "ではすまされ",
+   "では済まされ",
+   "じゃすまされ"
+  ]
+ },
+ {
+  "id": "te-made",
+  "level": "N2",
+  "pattern": "～てまで",
+  "meaning": "Going so far as A (an extreme means) for B, often criticized.",
+  "stems": [
+   "てまで",
+   "でまで"
+  ]
+ },
+ {
+  "id": "to-iu-koto-da",
+  "level": "N2",
+  "pattern": "～ということだ/とのことだ",
+  "meaning": "Sums up a conclusion ('which means A'), or reports hearsay (also とのことだ). Not a plain ということ clause.",
+  "stems": [
+   "ということだ",
+   "ということです",
+   "ということである",
+   "とのことだ"
+  ]
+ },
+ {
+  "id": "to-iu-mono-da",
+  "level": "N2",
+  "pattern": "～というものだ",
+  "meaning": "States the speaker's verdict on what A truly is. Not というもの 'a thing called'.",
+  "stems": [
+   "というものだ",
+   "というものです",
+   "というものである"
+  ]
+ },
+ {
+  "id": "to-iu-mono-de-wa-nai",
+  "level": "N2",
+  "pattern": "～というものではない/というものでもない",
+  "meaning": "It is not true that A alone is enough or always holds.",
+  "stems": [
+   "というものではな",
+   "というものでもな"
+  ]
+ },
+ {
+  "id": "to-iu-yori",
+  "level": "N2",
+  "pattern": "～というより",
+  "meaning": "Rather than A, more accurately B.",
+  "stems": [
+   "というより",
+   "と言うより"
+  ]
+ },
+ {
+  "id": "to-ittemo-kagon-de-wa-nai",
+  "level": "N2",
+  "pattern": "～といっても過言ではない/といっても言い過ぎではない",
+  "meaning": "It is no exaggeration to say A.",
+  "stems": [
+   "過言では",
+   "言い過ぎでは"
+  ]
+ },
+ {
+  "id": "ka-to-omou-to",
+  "level": "N2",
+  "pattern": "～（か）と思うと/（か）と思ったら",
+  "meaning": "B happened right after A, or I thought A but it was actually B. Not plain 'I think'.",
+  "stems": [
+   "と思うと",
+   "と思ったら",
+   "とおもったら"
+  ]
+ },
+ {
+  "id": "to-ka-hearsay",
+  "level": "N2",
+  "pattern": "～とか",
+  "meaning": "Sentence + とか, uncertain hearsay ('I hear A'). とかで, a reason heard. Not とか listing.",
+  "stems": [
+   "とか。",
+   "とかで",
+   "とかいう"
+  ]
+ },
+ {
+  "id": "dokoro-ka",
+  "level": "N2",
+  "pattern": "～どころか",
+  "meaning": "Far from A, actually B (the opposite or something more extreme).",
+  "stems": [
+   "どころか"
+  ]
+ },
+ {
+  "id": "dokoro-de-wa-nai",
+  "level": "N2",
+  "pattern": "～どころではない",
+  "meaning": "Not the time or situation for A at all.",
+  "stems": [
+   "どころでは",
+   "どころじゃ"
+  ]
+ },
+ {
+  "id": "tokoro-ni",
+  "level": "N2",
+  "pattern": "～ところに/ところへ",
+  "meaning": "Just as A was going on, B came along (an interruption). Not ところ 'place'.",
+  "stems": [
+   "ところに",
+   "ところへ"
+  ]
+ },
+ {
+  "id": "tokoro-wo",
+  "level": "N2",
+  "pattern": "～ところを/ところを見ると",
+  "meaning": "At the moment of A (caught doing it), or despite A (お忙しいところを). ところを見ると, judging from A.",
+  "stems": [
+   "ところを"
+  ]
+ },
+ {
+  "id": "to-shika-iiyou-ga-nai",
+  "level": "N2",
+  "pattern": "～としか言いようがない",
+  "meaning": "There is no other way to describe it than A.",
+  "stems": [
+   "としか言いよう",
+   "としかいいよう"
+  ]
+ },
+ {
+  "id": "to-shitara",
+  "level": "N2",
+  "pattern": "～としたら/とすれば/とすると",
+  "meaning": "Supposing A is so, then B.",
+  "stems": [
+   "としたら",
+   "とすれば",
+   "とすると"
+  ]
+ },
+ {
+  "id": "to-tomo-ni",
+  "level": "N2",
+  "pattern": "～とともに",
+  "meaning": "Together with A, at the same time as A, or as A changes B changes too.",
+  "stems": [
+   "とともに",
+   "と共に"
+  ]
+ },
+ {
+  "id": "to-wa-kagiranai",
+  "level": "N2",
+  "pattern": "～とは限らない",
+  "meaning": "A is not necessarily true.",
+  "stems": [
+   "とは限らな",
+   "とはかぎらな"
+  ]
+ },
+ {
+  "id": "nai-kagiri",
+  "level": "N2",
+  "pattern": "～ない限り",
+  "meaning": "Unless A happens, B will continue or hold.",
+  "stems": [
+   "ない限り",
+   "ないかぎり"
+  ]
+ },
+ {
+  "id": "nai-koto-ni-wa",
+  "level": "N2",
+  "pattern": "～ないことには",
+  "meaning": "Unless A is done first, B cannot happen.",
+  "stems": [
+   "ないことには"
+  ]
+ },
+ {
+  "id": "nai-koto-wa-nai",
+  "level": "N2",
+  "pattern": "～ないことはない/ないこともない",
+  "meaning": "It is not that A is impossible, a reluctant or partial yes.",
+  "stems": [
+   "ないことはな",
+   "ないこともな"
+  ]
+ },
+ {
+  "id": "nai-de-wa-nai",
+  "level": "N2",
+  "pattern": "～ないではない/ないでもない",
+  "meaning": "It is not that one does not A at all, a weak yes (気がしないでもない).",
+  "stems": [
+   "ないではな",
+   "ないでもな"
+  ]
+ },
+ {
+  "id": "nagara-mo",
+  "level": "N2",
+  "pattern": "～ながら（も）",
+  "meaning": "Although A (contrast), as in 残念ながら or 狭いながらも. Not ながら 'while doing'.",
+  "stems": [
+   "ながらも",
+   "ながら、"
+  ]
+ },
+ {
+  "id": "naku-wa-nai",
+  "level": "N2",
+  "pattern": "～なくはない/なくもない",
+  "meaning": "A is not entirely out of the question, a hedged yes.",
+  "stems": [
+   "なくはな",
+   "なくもな"
+  ]
+ },
+ {
+  "id": "nara-tomokaku",
+  "level": "N2",
+  "pattern": "～ならともかく",
+  "meaning": "A might be acceptable, but B is another matter.",
+  "stems": [
+   "ならともかく"
+  ]
+ },
+ {
+  "id": "ni-atatte",
+  "level": "N2",
+  "pattern": "～にあたって/にあたり",
+  "meaning": "At the important occasion of A, on starting A. Not 当たる 'hit' or 'correspond to'.",
+  "stems": [
+   "にあたって",
+   "にあたり",
+   "に当たって",
+   "に当たり"
+  ]
+ },
+ {
+  "id": "ni-oujite",
+  "level": "N2",
+  "pattern": "～に応じて（は）/に応じ",
+  "meaning": "In accordance with or in proportion to A, or in response to A (requests).",
+  "stems": [
+   "に応じ",
+   "におうじ",
+   "に応ず"
+  ]
+ },
+ {
+  "id": "ni-kakawarazu",
+  "level": "N2",
+  "pattern": "～に（は）かかわらず/に（は）かかわりなく",
+  "meaning": "Regardless of A (often a pair or range). Not にもかかわらず 'despite'.",
+  "stems": [
+   "にかかわらず",
+   "に関わらず",
+   "に拘わらず",
+   "に係わらず",
+   "にはかかわらず",
+   "にかかわりなく",
+   "に関わりなく"
+  ]
+ },
+ {
+  "id": "ni-kakawaru",
+  "level": "N2",
+  "pattern": "～にかかわる",
+  "meaning": "N にかかわる, affects or bears on N, usually something vital. Not にかかわらず 'regardless'.",
+  "stems": [
+   "にかかわ",
+   "に関わ",
+   "に係わ",
+   "に拘わ"
+  ]
+ },
+ {
+  "id": "ni-kagitte",
+  "level": "N2",
+  "pattern": "～に限って/に限り",
+  "meaning": "Limited to A (先着100名に限り), or A of all cases, against expectation. Not に限らず.",
+  "stems": [
+   "に限って",
+   "に限り",
+   "にかぎって",
+   "にかぎり"
+  ]
+ },
+ {
+  "id": "ni-kagirazu",
+  "level": "N2",
+  "pattern": "～に限らず",
+  "meaning": "Not limited to A, B as well.",
+  "stems": [
+   "に限らず",
+   "にかぎらず"
+  ]
+ },
+ {
+  "id": "ni-kagiru",
+  "level": "N2",
+  "pattern": "～に限る",
+  "meaning": "A is best ('nothing beats A'). Not に限る 'is restricted to' in rules.",
+  "stems": [
+   "に限る",
+   "にかぎる"
+  ]
+ },
+ {
+  "id": "ni-kakete-wa",
+  "level": "N2",
+  "pattern": "～にかけては/にかけても",
+  "meaning": "When it comes to A (a skill), no one is better. Not から...にかけて, a span.",
+  "stems": [
+   "にかけては",
+   "にかけても"
+  ]
+ },
+ {
+  "id": "ni-kimatte-iru",
+  "level": "N2",
+  "pattern": "～に決まっている",
+  "meaning": "It is certain that A (the speaker's confident guess). Not に決まった 'was decided as'.",
+  "stems": [
+   "に決まって",
+   "にきまって"
+  ]
+ },
+ {
+  "id": "ni-kuwaete",
+  "level": "N2",
+  "pattern": "～に加えて/に加え",
+  "meaning": "In addition to A.",
+  "stems": [
+   "に加え",
+   "にくわえ"
+  ]
+ },
+ {
+  "id": "ni-kotaete",
+  "level": "N2",
+  "pattern": "～に応えて/に応え",
+  "meaning": "In response to A (requests, expectations), living up to it.",
+  "stems": [
+   "に応え",
+   "にこたえ"
+  ]
+ },
+ {
+  "id": "ni-saishite",
+  "level": "N2",
+  "pattern": "～に際して/に際し",
+  "meaning": "On the occasion of A (formal, before or during a procedure). Not 際 alone or 実際.",
+  "stems": [
+   "に際し",
+   "にさいし"
+  ]
+ },
+ {
+  "id": "ni-sakidatte",
+  "level": "N2",
+  "pattern": "～に先立って/に先立ち",
+  "meaning": "Prior to A, as preparation for it.",
+  "stems": [
+   "に先立",
+   "に先だ",
+   "にさきだ"
+  ]
+ },
+ {
+  "id": "ni-shitagatte",
+  "level": "N2",
+  "pattern": "～に従って/に従い",
+  "meaning": "Following A (rules, instructions), or as A changes, B changes with it.",
+  "stems": [
+   "に従",
+   "にしたが"
+  ]
+ },
+ {
+  "id": "ni-shitara",
+  "level": "N2",
+  "pattern": "～にしたら/にすれば/にしても",
+  "meaning": "From the standpoint of person A (彼にしたら). Not にする 'decide on'.",
+  "stems": [
+   "にしたら",
+   "にすれば",
+   "にしてみれば",
+   "にしても"
+  ]
+ },
+ {
+  "id": "ni-shite-wa",
+  "level": "N2",
+  "pattern": "～にしては",
+  "meaning": "Considering A, B is unexpected (小学生にしては). Not にしてはいけない.",
+  "stems": [
+   "にしては"
+  ]
+ },
+ {
+  "id": "ni-shiro",
+  "level": "N2",
+  "pattern": "～にしろ/にせよ/にしても",
+  "meaning": "Even if A, or whether A or B (いずれにしても), the point stands.",
+  "stems": [
+   "にしろ",
+   "にせよ",
+   "にしても"
+  ]
+ },
+ {
+  "id": "ni-suginai",
+  "level": "N2",
+  "pattern": "～に過ぎない",
+  "meaning": "Is merely A, nothing more.",
+  "stems": [
+   "に過ぎ",
+   "にすぎ"
+  ]
+ },
+ {
+  "id": "ni-soui-nai",
+  "level": "N2",
+  "pattern": "～に相違ない",
+  "meaning": "It must be A (a formal に違いない).",
+  "stems": [
+   "に相違な"
+  ]
+ },
+ {
+  "id": "ni-sotte",
+  "level": "N2",
+  "pattern": "～に沿って/に沿い",
+  "meaning": "Along A (a road), or in line with A (a plan, a wish).",
+  "stems": [
+   "に沿",
+   "にそって",
+   "にそい",
+   "に添"
+  ]
+ },
+ {
+  "id": "ni-chigainai",
+  "level": "N2",
+  "pattern": "～に違いない",
+  "meaning": "Must be A, the speaker is sure.",
+  "stems": [
+   "に違いな",
+   "にちがいな"
+  ]
+ },
+ {
+  "id": "ni-tsuki",
+  "level": "N2",
+  "pattern": "～につき",
+  "meaning": "Per A (1時間につき), or a formal 'because of A' on notices (工事中につき). Not について.",
+  "stems": [
+   "につき"
+  ]
+ },
+ {
+  "id": "ni-tsuke",
+  "level": "N2",
+  "pattern": "～につけ/につけては/につけても",
+  "meaning": "Whenever A, B comes to mind (見るにつけ), or A につけ B につけ, either way. Not 身につける.",
+  "stems": [
+   "るにつけ",
+   "につけ、",
+   "につけても",
+   "につけては",
+   "それにつけ"
+  ]
+ },
+ {
+  "id": "ni-tomonatte",
+  "level": "N2",
+  "pattern": "～に伴って/に伴い",
+  "meaning": "Along with or as a result of A, B changes.",
+  "stems": [
+   "に伴",
+   "にともな"
+  ]
+ },
+ {
+  "id": "ni-hanshite",
+  "level": "N2",
+  "pattern": "～に反して/に反し",
+  "meaning": "Contrary to A (expectations), or against A (rules, wishes).",
+  "stems": [
+   "に反し",
+   "に反す"
+  ]
+ },
+ {
+  "id": "ni-hoka-naranai",
+  "level": "N2",
+  "pattern": "～にほかならない",
+  "meaning": "Is nothing other than A, stressing the true cause or nature.",
+  "stems": [
+   "にほかならな",
+   "に他ならな",
+   "に外ならな"
+  ]
+ },
+ {
+  "id": "ni-mo-kakawarazu",
+  "level": "N2",
+  "pattern": "～にもかかわらず",
+  "meaning": "Despite A, B happened.",
+  "stems": [
+   "にもかかわらず",
+   "にも関わらず",
+   "にも拘わらず",
+   "にも拘らず",
+   "にも係わらず"
+  ]
+ },
+ {
+  "id": "ni-motozuite",
+  "level": "N2",
+  "pattern": "～に基づいて/に基づき",
+  "meaning": "Based on A (data, law, facts).",
+  "stems": [
+   "に基づ",
+   "にもとづ"
+  ]
+ },
+ {
+  "id": "ni-watatte",
+  "level": "N2",
+  "pattern": "～にわたって/にわたり",
+  "meaning": "Over the whole span of A (time, area, number), as in 3日間にわたって.",
+  "stems": [
+   "にわた",
+   "に渡って",
+   "に渡り",
+   "に渡る",
+   "に亘"
+  ]
+ },
+ {
+  "id": "nuki-de",
+  "level": "N2",
+  "pattern": "～抜きで/抜きに/を抜きにして/は抜きにして",
+  "meaning": "Without A, leaving A out (冗談抜きで).",
+  "stems": [
+   "抜きで",
+   "抜きに",
+   "ぬきで",
+   "ぬきに"
+  ]
+ },
+ {
+  "id": "nuki-de-wa",
+  "level": "N2",
+  "pattern": "～抜きでは/抜きには/を抜きにしては",
+  "meaning": "Without A, B cannot be done or discussed.",
+  "stems": [
+   "抜きでは",
+   "抜きには",
+   "抜きにしては",
+   "ぬきでは",
+   "ぬきには"
+  ]
+ },
+ {
+  "id": "nuku",
+  "level": "N2",
+  "pattern": "～抜く",
+  "meaning": "Stem + 抜く, do A all the way through (守り抜く). Not 抜く 'pull out' or 'overtake'.",
+  "stems": [
+   "抜く",
+   "抜いた",
+   "抜いて",
+   "抜き",
+   "ぬく",
+   "ぬいた",
+   "ぬいて"
+  ]
+ },
+ {
+  "id": "nomi-narazu",
+  "level": "N2",
+  "pattern": "～のみならず/（ただ）～のみならず/のみか",
+  "meaning": "Not only A, but also B (formal, written).",
+  "stems": [
+   "のみならず",
+   "のみか"
+  ]
+ },
+ {
+  "id": "no-moto-de",
+  "level": "N2",
+  "pattern": "～のもとで/のもとに/の名のもとに",
+  "meaning": "Under A (guidance, a system, a person), or の名のもとに, in the name of A. Not literal 下.",
+  "stems": [
+   "の元で",
+   "の下",
+   "のもと"
+  ]
+ },
+ {
+  "id": "bakari-ka",
+  "level": "N2",
+  "pattern": "～ばかりか",
+  "meaning": "Not only A but B as well, often something more striking.",
+  "stems": [
+   "ばかりか"
+  ]
+ },
+ {
+  "id": "bakari-ni",
+  "level": "N2",
+  "pattern": "～ばかりに",
+  "meaning": "Just because of A, an unwanted result B followed.",
+  "stems": [
+   "ばかりに"
+  ]
+ },
+ {
+  "id": "wa-tomokaku",
+  "level": "N2",
+  "pattern": "～はともかく（として）",
+  "meaning": "Leaving A aside, B.",
+  "stems": [
+   "はともかく"
+  ]
+ },
+ {
+  "id": "wa-betsu-to-shite",
+  "level": "N2",
+  "pattern": "～は別として",
+  "meaning": "Apart from A, setting it aside as an exception.",
+  "stems": [
+   "は別として",
+   "はべつとして",
+   "は別にして"
+  ]
+ },
+ {
+  "id": "wa-mochiron",
+  "level": "N2",
+  "pattern": "～はもちろん/はもとより",
+  "meaning": "Not only A, which goes without saying, but also B.",
+  "stems": [
+   "はもちろん",
+   "はもとより",
+   "は勿論"
+  ]
+ },
+ {
+  "id": "hanmen",
+  "level": "N2",
+  "pattern": "～反面/半面",
+  "meaning": "While A, on the other hand B (two sides of one thing).",
+  "stems": [
+   "反面",
+   "半面"
+  ]
+ },
+ {
+  "id": "hoka-nai",
+  "level": "N2",
+  "pattern": "～ほか（は）ない/よりほか（は）ない/ほかしかたがない",
+  "meaning": "There is no choice but to A.",
+  "stems": [
+   "ほかない",
+   "ほかはない",
+   "ほかしかた",
+   "他ない",
+   "他はない"
+  ]
+ },
+ {
+  "id": "mai",
+  "level": "N2",
+  "pattern": "～まい/まいか",
+  "meaning": "Verb + まい, will not do A (resolve), or A will probably not happen. Not しまい.",
+  "stems": [
+   "るまい",
+   "すまい",
+   "まいと",
+   "まいか",
+   "くまい"
+  ]
+ },
+ {
+  "id": "mama-ni",
+  "level": "N2",
+  "pattern": "～まま（に）",
+  "meaning": "As A leads, freely (足の向くまま), or as told (言われるままに). Not まま 'left unchanged'.",
+  "stems": [
+   "ままに",
+   "くまま",
+   "るまま",
+   "がまま"
+  ]
+ },
+ {
+  "id": "mo-kamawazu",
+  "level": "N2",
+  "pattern": "～もかまわず",
+  "meaning": "Without caring about A, paying no heed.",
+  "stems": [
+   "もかまわず",
+   "も構わず"
+  ]
+ },
+ {
+  "id": "mo-touzen-da",
+  "level": "N2",
+  "pattern": "～も当然だ",
+  "meaning": "It is only natural that A.",
+  "stems": [
+   "も当然",
+   "もとうぜん"
+  ]
+ },
+ {
+  "id": "mo-nara-mo",
+  "level": "N2",
+  "pattern": "～も～なら～も～だ",
+  "meaning": "N1 も N1 なら N2 も N2 だ, both sides are equally at fault.",
+  "stems": [
+   "なら子も",
+   "も子だ",
+   "も親なら",
+   "なら親も"
+  ]
+ },
+ {
+  "id": "mono-ka",
+  "level": "N2",
+  "pattern": "～ものか/もんか",
+  "meaning": "Strong denial, 'as if I would A' (行くものか). Not ものかどうか 'whether'.",
+  "stems": [
+   "ものか",
+   "もんか"
+  ]
+ },
+ {
+  "id": "mono-ga-aru",
+  "level": "N2",
+  "pattern": "～ものがある",
+  "meaning": "There is something truly A about it, a strong impression (感慨深いものがある).",
+  "stems": [
+   "ものがある",
+   "ものがあっ",
+   "ものがあり"
+  ]
+ },
+ {
+  "id": "mono-da-kara",
+  "level": "N2",
+  "pattern": "～ものだから",
+  "meaning": "Because A (an excuse or personal reason).",
+  "stems": [
+   "ものだから",
+   "もんだから",
+   "ものですから"
+  ]
+ },
+ {
+  "id": "mono-de-wa-nai",
+  "level": "N2",
+  "pattern": "～ものではない",
+  "meaning": "One should not do A (a social norm), or A is not something easily done.",
+  "stems": [
+   "ものではな",
+   "もんじゃな",
+   "ものじゃな"
+  ]
+ },
+ {
+  "id": "mono-nara",
+  "level": "N2",
+  "pattern": "～ものなら",
+  "meaning": "If one could A (できるものなら), or if one dared A, trouble would follow.",
+  "stems": [
+   "ものなら",
+   "もんなら"
+  ]
+ },
+ {
+  "id": "mono-no",
+  "level": "N2",
+  "pattern": "～ものの",
+  "meaning": "Although A is true, B does not follow as expected. Not the noun もの + の.",
+  "stems": [
+   "ものの"
+  ]
+ },
+ {
+  "id": "mo-ba-mo",
+  "level": "N2",
+  "pattern": "～も～ば～も",
+  "meaning": "Both A and B, listing similar points (もあれば...もある).",
+  "stems": [
+   "もあれば",
+   "もいれば",
+   "も作れば",
+   "もすれば"
+  ]
+ },
+ {
+  "id": "yara-yara",
+  "level": "N2",
+  "pattern": "～やら～やら",
+  "meaning": "A やら B やら, a jumble of things or actions, often hectic. Not どうやら.",
+  "stems": [
+   "やら、",
+   "やら何やら",
+   "やらで",
+   "やらが",
+   "やらを",
+   "やらに"
+  ]
+ },
+ {
+  "id": "you-de",
+  "level": "N2",
+  "pattern": "～ようで",
+  "meaning": "Seems A on the surface, but actually B.",
+  "stems": [
+   "ようで、",
+   "ようでいて",
+   "ようで実は",
+   "ようで、本当は"
+  ]
+ },
+ {
+  "id": "you-de-wa",
+  "level": "N2",
+  "pattern": "～ようでは",
+  "meaning": "If things are as bad as A, B (a poor outcome) will follow.",
+  "stems": [
+   "ようでは"
+  ]
+ },
+ {
+  "id": "you-nara",
+  "level": "N2",
+  "pattern": "～ようなら（ば）/ようだったら/ようであれば",
+  "meaning": "If it turns out that A, then B (a polite condition).",
+  "stems": [
+   "ようなら",
+   "ようだったら",
+   "ようであれば",
+   "ようでしたら"
+  ]
+ },
+ {
+  "id": "wari-ni",
+  "level": "N2",
+  "pattern": "～わりに（は）",
+  "meaning": "Considering A, B is more or less than one would expect. Not 代わりに or 終わりに.",
+  "stems": [
+   "割に",
+   "割りに",
+   "わりには",
+   "いわりに",
+   "なわりに",
+   "のわりに",
+   "たわりに"
+  ]
+ },
+ {
+  "id": "wo-kanete",
+  "level": "N2",
+  "pattern": "～をかねて",
+  "meaning": "Also serving the purpose A, doing two things at once.",
+  "stems": [
+   "を兼ね",
+   "をかね",
+   "も兼ね"
+  ]
+ },
+ {
+  "id": "wo-chuushin-ni",
+  "level": "N2",
+  "pattern": "～を中心に（して）/を中心として",
+  "meaning": "Centered on A, with A as the main focus.",
+  "stems": [
+   "を中心"
+  ]
+ },
+ {
+  "id": "wo-tsuujite",
+  "level": "N2",
+  "pattern": "～を通じて/を通して",
+  "meaning": "Through A as a channel or means, or throughout a period (一年を通じて).",
+  "stems": [
+   "を通じ",
+   "を通し",
+   "をつうじ",
+   "をとおし",
+   "を通ず"
+  ]
+ },
+ {
+  "id": "wo-towazu",
+  "level": "N2",
+  "pattern": "～を問わず/は問わず",
+  "meaning": "Regardless of A (age, gender, experience).",
+  "stems": [
+   "問わず",
+   "をとわず"
+  ]
+ },
+ {
+  "id": "wo-nozoite",
+  "level": "N2",
+  "pattern": "～を除いて（は）/を除き",
+  "meaning": "Except for A.",
+  "stems": [
+   "を除",
+   "をのぞ"
+  ]
+ },
+ {
+  "id": "wo-megutte",
+  "level": "N2",
+  "pattern": "～をめぐって/をめぐり",
+  "meaning": "Concerning A, especially as the focus of debate or conflict.",
+  "stems": [
+   "をめぐ",
+   "を巡"
+  ]
+ },
+ {
+  "id": "wo-moto-ni",
+  "level": "N2",
+  "pattern": "～をもとに（して）",
+  "meaning": "Using A as the basis or source (a story, data).",
+  "stems": [
+   "をもとに",
+   "を基に",
+   "を元に",
+   "を基と",
+   "をもとと"
+  ]
+ },
+ {
+  "id": "o-itadakemasen-ka",
+  "level": "N2",
+  "pattern": "お/ご～いただけませんか",
+  "meaning": "Very polite request, 'could you please A?'",
+  "stems": [
+   "いただけませんか",
+   "頂けませんか"
+  ]
+ },
+ {
+  "id": "o-negaemasen-ka",
+  "level": "N2",
+  "pattern": "お/ご～願えませんか",
+  "meaning": "Very polite request, 'might I ask you to A?'",
+  "stems": [
+   "願えません",
+   "ねがえません"
+  ]
+ },
+ {
+  "id": "o-moushiageru",
+  "level": "N2",
+  "pattern": "お/ご～申し上げる",
+  "meaning": "Humble form, more deferential than お～する (お詫び申し上げます).",
+  "stems": [
+   "申し上げ",
+   "もうしあげ"
+  ]
+ },
+ {
+  "id": "sasete-itadakemasen-ka",
+  "level": "N2",
+  "pattern": "～（さ）せていただけませんか",
+  "meaning": "Asks permission, 'would you let me A?'",
+  "stems": [
+   "せていただけません",
+   "せて頂けません"
+  ]
+ },
+ {
+  "id": "sasete-yatte-itadakemasen-ka",
+  "level": "N2",
+  "pattern": "～（さ）せてやっていただけませんか",
+  "meaning": "Asks a superior to let a third person A.",
+  "stems": [
+   "せてやっていただけ"
+  ]
+ },
+ {
+  "id": "te-itadakeru-to-arigatai",
+  "level": "N2",
+  "pattern": "～ていただけるとありがたいんですが",
+  "meaning": "Soft request, 'I would be grateful if you could A'.",
+  "stems": [
+   "いただけるとありがた",
+   "いただけると幸い",
+   "頂けるとありがた"
+  ]
+ },
+ {
+  "id": "dake-mashi",
+  "level": "N2",
+  "pattern": "～だけましだ",
+  "meaning": "At least A, so it could be worse.",
+  "stems": [
+   "だけまし",
+   "だけまだまし",
+   "だけでもまし",
+   "だけマシ"
+  ]
+ },
+ {
+  "id": "mo-douzen",
+  "level": "N2",
+  "pattern": "～も同然だ/も同然の",
+  "meaning": "As good as A, practically A.",
+  "stems": [
+   "も同然",
+   "もどうぜん"
+  ]
+ },
+ {
+  "id": "n-datte",
+  "level": "N2",
+  "pattern": "～んだって/んですって",
+  "meaning": "Casual hearsay, 'I hear that A'. Not んだって 'even if'.",
+  "stems": [
+   "んだって",
+   "んですって"
+  ]
+ },
+ {
+  "id": "atte-no",
+  "level": "N1",
+  "pattern": "～あっての",
+  "meaning": "B is possible only because A exists (お客様あっての商売).",
+  "stems": [
+   "あっての"
+  ]
+ },
+ {
+  "id": "igai-no-nanimono-demo-nai",
+  "level": "N1",
+  "pattern": "～以外の何ものでもない",
+  "meaning": "Is nothing but A, plainly A.",
+  "stems": [
+   "以外の何もの",
+   "以外のなにもの",
+   "以外の何物"
+  ]
+ },
+ {
+  "id": "ikan-de",
+  "level": "N1",
+  "pattern": "～いかんで/いかんでは/いかんによっては/いかんにかかっている/いかんだ",
+  "meaning": "Depending on A (results, conditions), B varies. Formal. Not いかん 'no good'.",
+  "stems": [
+   "いかん",
+   "如何"
+  ]
+ },
+ {
+  "id": "ikan-ni-kakawarazu",
+  "level": "N1",
+  "pattern": "～いかんにかかわらず/いかんによらず/いかんをとわず",
+  "meaning": "Regardless of A (formal), B applies.",
+  "stems": [
+   "いかんにかかわらず",
+   "いかんに関わらず",
+   "いかんによらず",
+   "いかんを問わず",
+   "いかんをとわず"
+  ]
+ },
+ {
+  "id": "iza-to-naru-to",
+  "level": "N1",
+  "pattern": "いざ～となると/いざ～となれば/いざ～となったら",
+  "meaning": "When it actually comes to A, it turns out hard (いざ買うとなると), or in an emergency.",
+  "stems": [
+   "いざ"
+  ]
+ },
+ {
+  "id": "ima-hitotsu",
+  "level": "N1",
+  "pattern": "今ひとつ～（ない）",
+  "meaning": "Not quite A, falls a little short.",
+  "stems": [
+   "今ひとつ",
+   "いまひとつ",
+   "今一つ",
+   "いま一つ"
+  ]
+ },
+ {
+  "id": "iwazu-mo-gana",
+  "level": "N1",
+  "pattern": "言わずもがな",
+  "meaning": "Better left unsaid (言わずもがなのこと), or goes without saying.",
+  "stems": [
+   "言わずもがな",
+   "いわずもがな"
+  ]
+ },
+ {
+  "id": "you-ga",
+  "level": "N1",
+  "pattern": "～（よ）うが/（よ）うと",
+  "meaning": "Volitional + が/と, no matter what A, B holds. Not volitional + と思う.",
+  "stems": [
+   "ろうが",
+   "ようが",
+   "おうが",
+   "だろうと",
+   "ろうと、",
+   "ようと、"
+  ]
+ },
+ {
+  "id": "you-ga-you-ga",
+  "level": "N1",
+  "pattern": "～（よ）うが～（よ）うが/（よ）うと～（よ）うと",
+  "meaning": "Whether A or B (often opposites), the outcome is unaffected.",
+  "stems": [
+   "ろうが",
+   "ようが",
+   "ろうと",
+   "ようと"
+  ]
+ },
+ {
+  "id": "you-ga-mai-ga",
+  "level": "N1",
+  "pattern": "～（よ）うが～まいが/（よ）うと～まいと",
+  "meaning": "Whether one does A or not, B is unchanged.",
+  "stems": [
+   "まいが",
+   "まいと"
+  ]
+ },
+ {
+  "id": "you-tomo",
+  "level": "N1",
+  "pattern": "～（よ）うとも/くとも",
+  "meaning": "No matter how A (literary), B holds. 少なくとも 'at least' is a fixed word.",
+  "stems": [
+   "うとも",
+   "くとも"
+  ]
+ },
+ {
+  "id": "you-ni-mo-nai",
+  "level": "N1",
+  "pattern": "～（よ）うにも～ない",
+  "meaning": "Even if one tries to A, one cannot.",
+  "stems": [
+   "うにも"
+  ]
+ },
+ {
+  "id": "ka-ina-ka",
+  "level": "N1",
+  "pattern": "～か否か",
+  "meaning": "Whether or not A (a formal かどうか).",
+  "stems": [
+   "か否か",
+   "かいなか"
+  ]
+ },
+ {
+  "id": "kagiri-da",
+  "level": "N1",
+  "pattern": "～限りだ",
+  "meaning": "Feels A to the utmost (うれしい限りだ, 心細い限り).",
+  "stems": [
+   "限りだ",
+   "限りです",
+   "かぎりだ"
+  ]
+ },
+ {
+  "id": "ga-saigo",
+  "level": "N1",
+  "pattern": "～が最後/たら最後",
+  "meaning": "Once A happens, there is no going back (たが最後). Not 最後 'last'.",
+  "stems": [
+   "が最後",
+   "ら最後"
+  ]
+ },
+ {
+  "id": "katagata",
+  "level": "N1",
+  "pattern": "～かたがた",
+  "meaning": "N かたがた, while doing N, also doing B (お礼かたがた).",
+  "stems": [
+   "かたがた"
+  ]
+ },
+ {
+  "id": "katawara",
+  "level": "N1",
+  "pattern": "～かたわら",
+  "meaning": "Alongside main work A, also doing B, or beside A.",
+  "stems": [
+   "かたわら",
+   "傍ら"
+  ]
+ },
+ {
+  "id": "gatera",
+  "level": "N1",
+  "pattern": "～がてら",
+  "meaning": "While doing A, also take the chance to do B (散歩がてら).",
+  "stems": [
+   "がてら"
+  ]
+ },
+ {
+  "id": "ga-hayai-ka",
+  "level": "N1",
+  "pattern": "～が早いか",
+  "meaning": "B happened the instant A happened.",
+  "stems": [
+   "が早いか",
+   "がはやいか"
+  ]
+ },
+ {
+  "id": "kara-aru",
+  "level": "N1",
+  "pattern": "～からある/からする/からの",
+  "meaning": "Number + からある/からする, as much as N, stressing a large amount. Not からすると.",
+  "stems": [
+   "からある",
+   "からする"
+  ]
+ },
+ {
+  "id": "kirai-ga-aru",
+  "level": "N1",
+  "pattern": "～嫌いがある",
+  "meaning": "Has an undesirable tendency to A.",
+  "stems": [
+   "嫌いがあ",
+   "きらいがあ"
+  ]
+ },
+ {
+  "id": "kiwamaru",
+  "level": "N1",
+  "pattern": "～極まる/極まりない",
+  "meaning": "Utterly A, to an extreme (無責任極まりない).",
+  "stems": [
+   "極まり",
+   "極まる",
+   "きわまり",
+   "きわまる",
+   "窮まり"
+  ]
+ },
+ {
+  "id": "gotoki",
+  "level": "N1",
+  "pattern": "～ごとき/ごとく/ごとし",
+  "meaning": "Like or as if A (ごとく), or a mere A like that (私ごとき).",
+  "stems": [
+   "ごとく",
+   "ごとき",
+   "ごとし",
+   "如く",
+   "如き",
+   "如し"
+  ]
+ },
+ {
+  "id": "koto-da-shi",
+  "level": "N1",
+  "pattern": "～ことだし",
+  "meaning": "Since A (one reason among others), let us B.",
+  "stems": [
+   "ことだし",
+   "ことですし"
+  ]
+ },
+ {
+  "id": "koto-tote",
+  "level": "N1",
+  "pattern": "～こととて",
+  "meaning": "Because of A (literary, in an apology or excuse).",
+  "stems": [
+   "こととて"
+  ]
+ },
+ {
+  "id": "koto-nashi-ni",
+  "level": "N1",
+  "pattern": "～ことなしに",
+  "meaning": "Without doing A, B cannot happen, or without A.",
+  "stems": [
+   "ことなし"
+  ]
+ },
+ {
+  "id": "koto-no-nai-you",
+  "level": "N1",
+  "pattern": "～ことのないよう",
+  "meaning": "So that A does not happen.",
+  "stems": [
+   "ことのないよう",
+   "ことがないよう"
+  ]
+ },
+ {
+  "id": "koto-mo-atte",
+  "level": "N1",
+  "pattern": "～こともあって",
+  "meaning": "Partly because of A, one of several reasons.",
+  "stems": [
+   "こともあって",
+   "こともあり、"
+  ]
+ },
+ {
+  "id": "shimatsu-da",
+  "level": "N1",
+  "pattern": "～始末だ",
+  "meaning": "Ends up in a sorry state A (病院に通う始末だ). Not 始末 'disposal, settling'.",
+  "stems": [
+   "始末だ",
+   "始末で",
+   "始末です",
+   "しまつだ"
+  ]
+ },
+ {
+  "id": "zukume",
+  "level": "N1",
+  "pattern": "～ずくめ",
+  "meaning": "Nothing but A, full of A (いいことずくめ, 黒ずくめ).",
+  "stems": [
+   "ずくめ",
+   "尽くめ"
+  ]
+ },
+ {
+  "id": "zu-jimai",
+  "level": "N1",
+  "pattern": "～ずじまいだ",
+  "meaning": "Ended without ever doing A.",
+  "stems": [
+   "ずじまい",
+   "ず仕舞"
+  ]
+ },
+ {
+  "id": "zu-ni-wa-okanai",
+  "level": "N1",
+  "pattern": "～ずにはおかない/ないではおかない",
+  "meaning": "Is bound to cause A, or will surely do A.",
+  "stems": [
+   "ずにはおか",
+   "ないではおか"
+  ]
+ },
+ {
+  "id": "zu-ni-wa-sumanai",
+  "level": "N1",
+  "pattern": "～ずにはすまない/ないではすまない",
+  "meaning": "Cannot get away without A (an obligation).",
+  "stems": [
+   "ずにはすま",
+   "ずには済ま",
+   "ないではすま",
+   "ないでは済ま"
+  ]
+ },
+ {
+  "id": "sube-ga-nai",
+  "level": "N1",
+  "pattern": "～術がない",
+  "meaning": "There is no means to A. Not 技術がない 'no technology'.",
+  "stems": [
+   "術がな",
+   "術もな",
+   "すべがな",
+   "すべもな"
+  ]
+ },
+ {
+  "id": "sura",
+  "level": "N1",
+  "pattern": "～（で）すら",
+  "meaning": "Even A (a formal さえ).",
+  "stems": [
+   "すら"
+  ]
+ },
+ {
+  "id": "soba-kara",
+  "level": "N1",
+  "pattern": "～そばから",
+  "meaning": "As soon as A, B undoes it, over and over (習うそばから忘れる).",
+  "stems": [
+   "そばから"
+  ]
+ },
+ {
+  "id": "sobireru",
+  "level": "N1",
+  "pattern": "～そびれる",
+  "meaning": "Missed the chance to A.",
+  "stems": [
+   "そびれ"
+  ]
+ },
+ {
+  "id": "hitori-dake-de-naku",
+  "level": "N1",
+  "pattern": "（ひとり）～だけでなく/のみならず",
+  "meaning": "ひとり N だけでなく, not N alone, the issue reaches wider. Plain だけでなく is basic.",
+  "stems": [
+   "ひとり"
+  ]
+ },
+ {
+  "id": "tada-nomi-da",
+  "level": "N1",
+  "pattern": "ただ～のみだ",
+  "meaning": "ただ...のみだ, there is only A left to do.",
+  "stems": [
+   "のみだ",
+   "のみである",
+   "のみです"
+  ]
+ },
+ {
+  "id": "dani",
+  "level": "N1",
+  "pattern": "～だに",
+  "meaning": "Even just A (考えるだに恐ろしい), or 微動だにしない, not even slightly. Not いまだに.",
+  "stems": [
+   "るだに",
+   "だにしな",
+   "だにせず"
+  ]
+ },
+ {
+  "id": "tameshi-ga-nai",
+  "level": "N1",
+  "pattern": "～ためしがない",
+  "meaning": "Has never once A.",
+  "stems": [
+   "ためしがな",
+   "ためしはな",
+   "試しがな"
+  ]
+ },
+ {
+  "id": "kiri-ga-nai",
+  "level": "N1",
+  "pattern": "～たらきりがない/ばきりがない",
+  "meaning": "There is no end once one starts A (挙げればきりがない).",
+  "stems": [
+   "きりがな",
+   "切りがな",
+   "キリがな"
+  ]
+ },
+ {
+  "id": "tari-tomo",
+  "level": "N1",
+  "pattern": "～たりとも",
+  "meaning": "Not even one A (一瞬たりとも).",
+  "stems": [
+   "たりとも"
+  ]
+ },
+ {
+  "id": "taru",
+  "level": "N1",
+  "pattern": "～たる/たるもの",
+  "meaning": "N たる者, one with status N should B (政治家たる者).",
+  "stems": [
+   "たる者",
+   "たるもの",
+   "たる以上"
+  ]
+ },
+ {
+  "id": "tsu-tsu",
+  "level": "N1",
+  "pattern": "～つ～つ",
+  "meaning": "Alternating A and B back and forth (行きつ戻りつ, 持ちつ持たれつ).",
+  "stems": [
+   "つ戻りつ",
+   "つ抜かれつ",
+   "つ持たれつ",
+   "つ追われつ",
+   "つ離れつ"
+  ]
+ },
+ {
+  "id": "de-are",
+  "level": "N1",
+  "pattern": "～であれ/であろうと",
+  "meaning": "Whatever A is, B holds. Not であれば 'if it is'.",
+  "stems": [
+   "であれ、",
+   "であろうと"
+  ]
+ },
+ {
+  "id": "de-are-de-are",
+  "level": "N1",
+  "pattern": "～であれ～であれ/～であろうと～であろうと/～だろうが～だろうが",
+  "meaning": "Whether A or B, B applies equally.",
+  "stems": [
+   "であれ、",
+   "であろうと",
+   "だろうが"
+  ]
+ },
+ {
+  "id": "te-kara-to-iu-mono",
+  "level": "N1",
+  "pattern": "～てからというもの",
+  "meaning": "Ever since A, a lasting change B.",
+  "stems": [
+   "からというもの"
+  ]
+ },
+ {
+  "id": "te-shikaru-beki",
+  "level": "N1",
+  "pattern": "～てしかるべきだ",
+  "meaning": "A ought to happen, but it has not. Not しかるべき 'appropriate' before a noun.",
+  "stems": [
+   "しかるべき",
+   "然るべき"
+  ]
+ },
+ {
+  "id": "de-nakute-nan-darou",
+  "level": "N1",
+  "pattern": "～でなくてなんだろう",
+  "meaning": "If this is not A, what is? A strong assertion.",
+  "stems": [
+   "でなくてなん",
+   "でなくて何"
+  ]
+ },
+ {
+  "id": "de-wa-arumai-shi",
+  "level": "N1",
+  "pattern": "～ではあるまいし/じゃあるまいし",
+  "meaning": "It is not as if A, so B (a reproach).",
+  "stems": [
+   "あるまいし"
+  ]
+ },
+ {
+  "id": "te-wa-kanawanai",
+  "level": "N1",
+  "pattern": "～てはかなわない",
+  "meaning": "It would be unbearable if A.",
+  "stems": [
+   "はかなわな",
+   "ゃかなわな",
+   "はかなわん"
+  ]
+ },
+ {
+  "id": "te-wa-te-wa",
+  "level": "N1",
+  "pattern": "～ては～ては",
+  "meaning": "Do A then B, again and again (食べては寝る). Not には or については.",
+  "stems": [
+   "ては消え",
+   "では消え",
+   "ては返す",
+   "ては眠",
+   "ては寝"
+  ]
+ },
+ {
+  "id": "te-habakaranai",
+  "level": "N1",
+  "pattern": "～て憚らない",
+  "meaning": "Says A openly, without hesitation.",
+  "stems": [
+   "憚らな",
+   "はばからな"
+  ]
+ },
+ {
+  "id": "te-wa-yarikirenai",
+  "level": "N1",
+  "pattern": "～てはやりきれない",
+  "meaning": "It is unbearable when A goes on.",
+  "stems": [
+   "やりきれな",
+   "やり切れな"
+  ]
+ },
+ {
+  "id": "temo-sashitsukaenai",
+  "level": "N1",
+  "pattern": "～ても差し支えない",
+  "meaning": "It is fine even if A (formal).",
+  "stems": [
+   "差し支えな",
+   "差支えな",
+   "さしつかえな",
+   "差し支えあり"
+  ]
+ },
+ {
+  "id": "demo-shitara",
+  "level": "N1",
+  "pattern": "～でもしたら",
+  "meaning": "If A (something bad) were to happen, it would be terrible.",
+  "stems": [
+   "でもしたら",
+   "でもされたら"
+  ]
+ },
+ {
+  "id": "temo-shiranai",
+  "level": "N1",
+  "pattern": "～ても知らない",
+  "meaning": "If you keep doing A, I will not be responsible (a warning).",
+  "stems": [
+   "ても知らな",
+   "でも知らな",
+   "ても知りません"
+  ]
+ },
+ {
+  "id": "de-motte",
+  "level": "N1",
+  "pattern": "～でもって",
+  "meaning": "With or by means of A (an emphatic で).",
+  "stems": [
+   "でもって"
+  ]
+ },
+ {
+  "id": "temo-dou-ni-mo-naranai",
+  "level": "N1",
+  "pattern": "～てもどうにもならない/てもどうなるものでもない",
+  "meaning": "Even if one does A, it will not help.",
+  "stems": [
+   "どうにもならな",
+   "どうなるものでもな"
+  ]
+ },
+ {
+  "id": "temo-motomoto",
+  "level": "N1",
+  "pattern": "～てもともとだ",
+  "meaning": "Nothing to lose by A, it was a long shot anyway (だめでもともと).",
+  "stems": [
+   "てもともと",
+   "でもともと",
+   "て元々",
+   "で元々"
+  ]
+ },
+ {
+  "id": "demo-nandemo-nai",
+  "level": "N1",
+  "pattern": "～でも何でもない/くも何ともない",
+  "meaning": "Is not A at all (でも何でもない), not the least bit A.",
+  "stems": [
+   "でも何でもな",
+   "でもなんでもな",
+   "も何ともな",
+   "もなんともな"
+  ]
+ },
+ {
+  "id": "temo-hajimaranai",
+  "level": "N1",
+  "pattern": "～ても始まらない",
+  "meaning": "Doing A now is pointless.",
+  "stems": [
+   "ても始まらな",
+   "でも始まらな",
+   "てもはじまらな"
+  ]
+ },
+ {
+  "id": "te-yamanai",
+  "level": "N1",
+  "pattern": "～てやまない",
+  "meaning": "Never stop A (wishing, hoping), with feeling verbs.",
+  "stems": [
+   "てやまな",
+   "てやみませ",
+   "て止まな"
+  ]
+ },
+ {
+  "id": "aimatte",
+  "level": "N1",
+  "pattern": "～と（が）相まって/も相まって",
+  "meaning": "A combined with B produced a stronger effect.",
+  "stems": [
+   "相まっ",
+   "相俟っ",
+   "あいまっ"
+  ]
+ },
+ {
+  "id": "to-atte",
+  "level": "N1",
+  "pattern": "～とあって",
+  "meaning": "Because of special circumstance A, B naturally followed (無料とあって).",
+  "stems": [
+   "とあって"
+  ]
+ },
+ {
+  "id": "to-atte-wa",
+  "level": "N1",
+  "pattern": "～とあっては",
+  "meaning": "If it is a case as special as A, then B must follow.",
+  "stems": [
+   "とあっては"
+  ]
+ },
+ {
+  "id": "to-areba",
+  "level": "N1",
+  "pattern": "～とあれば",
+  "meaning": "If it is for A, then one will do even B.",
+  "stems": [
+   "とあれば"
+  ]
+ },
+ {
+  "id": "to-ii-to-ii",
+  "level": "N1",
+  "pattern": "～といい～といい",
+  "meaning": "Both A and B (in every respect), praising or criticizing.",
+  "stems": [
+   "といい、"
+  ]
+ },
+ {
+  "id": "to-iu-emphasis",
+  "level": "N1",
+  "pattern": "～という（名A＋という＋名A）",
+  "meaning": "N という N (道路という道路), every single N, noun repeated. Never quotative or naming という.",
+  "stems": [
+   "道路という道路",
+   "店という店",
+   "家という家",
+   "道という道",
+   "人という人",
+   "窓という窓",
+   "所という所",
+   "部屋という部屋"
+  ]
+ },
+ {
+  "id": "to-iu-ka-to-iu-ka",
+  "level": "N1",
+  "pattern": "～というか～というか",
+  "meaning": "Whether to call it A or B, it is something like that.",
+  "stems": [
+   "というか"
+  ]
+ },
+ {
+  "id": "to-iu-tokoro-da",
+  "level": "N1",
+  "pattern": "～というところだ/といったところだ",
+  "meaning": "At most about A, roughly A.",
+  "stems": [
+   "というところだ",
+   "といったところだ",
+   "といったところです",
+   "というところです"
+  ]
+ },
+ {
+  "id": "to-iu-mono-period",
+  "level": "N1",
+  "pattern": "～というもの",
+  "meaning": "For the whole period A (ここ1か月というもの), a state has continued. Not というものだ.",
+  "stems": [
+   "間というもの",
+   "年というもの",
+   "月というもの",
+   "日というもの"
+  ]
+ },
+ {
+  "id": "to-iedomo",
+  "level": "N1",
+  "pattern": "～といえども",
+  "meaning": "Even though A (formal), B still holds.",
+  "stems": [
+   "といえども",
+   "と言えども"
+  ]
+ },
+ {
+  "id": "to-ienaku-mo-nai",
+  "level": "N1",
+  "pattern": "～と言えなくもない",
+  "meaning": "One could say A, a hedged judgment.",
+  "stems": [
+   "と言えなくもな",
+   "といえなくもな",
+   "と言えなくはな",
+   "と言えないこともな",
+   "といえないこともな"
+  ]
+ },
+ {
+  "id": "to-ittara-nai",
+  "level": "N1",
+  "pattern": "～といったらありはしない/といったらありゃしない/といったらない/ったらない/ったらありゃしない",
+  "meaning": "Extremely A, beyond words.",
+  "stems": [
+   "といったらな",
+   "と言ったらな",
+   "ったらありゃ",
+   "ったらありは"
+  ]
+ },
+ {
+  "id": "kore-to-itte",
+  "level": "N1",
+  "pattern": "～といって～ない/といった～ない",
+  "meaning": "これといって...ない, nothing in particular worth mentioning.",
+  "stems": [
+   "これといって",
+   "これといった",
+   "これと言っ"
+  ]
+ },
+ {
+  "id": "to-iwazu",
+  "level": "N1",
+  "pattern": "～といわず～といわず",
+  "meaning": "Both A and B and everywhere else.",
+  "stems": [
+   "といわず",
+   "と言わず"
+  ]
+ },
+ {
+  "id": "to-utte-kawatte",
+  "level": "N1",
+  "pattern": "～と（は）打って変わって",
+  "meaning": "In stark contrast to A, a sudden change.",
+  "stems": [
+   "打って変わ",
+   "うってかわ"
+  ]
+ },
+ {
+  "id": "to-omoikiya",
+  "level": "N1",
+  "pattern": "～（か）と思いきや",
+  "meaning": "One thought A, but surprisingly B.",
+  "stems": [
+   "思いきや",
+   "おもいきや"
+  ]
+ },
+ {
+  "id": "to-kitara",
+  "level": "N1",
+  "pattern": "～ときたら",
+  "meaning": "N ときたら, speaking of N, with complaint. Not 来たら 'when came'.",
+  "stems": [
+   "ときたら",
+   "と来たら"
+  ]
+ },
+ {
+  "id": "to-shita-koto-ga",
+  "level": "N1",
+  "pattern": "～としたことが",
+  "meaning": "N としたことが, for N of all people to slip up like that.",
+  "stems": [
+   "としたことが"
+  ]
+ },
+ {
+  "id": "to-shita-tokoro-de",
+  "level": "N1",
+  "pattern": "～としたって/としたところで/にしたところで/にしたって",
+  "meaning": "Even if A, B does not hold.",
+  "stems": [
+   "としたって",
+   "としたところで",
+   "にしたところで",
+   "にしたって",
+   "とした所で"
+  ]
+ },
+ {
+  "id": "to-shite-nai",
+  "level": "N1",
+  "pattern": "～として～ない",
+  "meaning": "Not even a single one (一人として...ない). Not として 'as'.",
+  "stems": [
+   "一人として",
+   "ひとりとして",
+   "一つとして",
+   "ひとつとして",
+   "一日として",
+   "一度として"
+  ]
+ },
+ {
+  "id": "tote",
+  "level": "N1",
+  "pattern": "～とて",
+  "meaning": "Even N (彼とて), no exception. Not とても.",
+  "stems": [
+   "とて例外",
+   "とて、",
+   "彼とて",
+   "私とて",
+   "たとて",
+   "だとて"
+  ]
+ },
+ {
+  "id": "to-wa-surprise",
+  "level": "N1",
+  "pattern": "～とは/なんて",
+  "meaning": "Sentence + とは/なんて, surprise or shock that A. Not topic or definition とは.",
+  "stems": [
+   "とは。",
+   "とは！",
+   "とは、",
+   "とは驚",
+   "とは思わなかった",
+   "なんて"
+  ]
+ },
+ {
+  "id": "to-wa-iu-mono-no",
+  "level": "N1",
+  "pattern": "～とはいうものの/とは言い条",
+  "meaning": "Although A, still B (formal).",
+  "stems": [
+   "とはいうものの",
+   "とは言うものの",
+   "とは言い条",
+   "とはいい条"
+  ]
+ },
+ {
+  "id": "to-wa-ie",
+  "level": "N1",
+  "pattern": "～とはいえ",
+  "meaning": "Although A, B nonetheless.",
+  "stems": [
+   "とはいえ",
+   "とは言え"
+  ]
+ },
+ {
+  "id": "to-bakari-ni",
+  "level": "N1",
+  "pattern": "～とばかりに",
+  "meaning": "As if to say A, with a gesture or look.",
+  "stems": [
+   "とばかりに",
+   "とばかりの"
+  ]
+ },
+ {
+  "id": "to-made-wa-ikanai",
+  "level": "N1",
+  "pattern": "～とまではいかないが/とまではいかないとしても",
+  "meaning": "Not as far as A, but at least B.",
+  "stems": [
+   "とまではいかな",
+   "とまでは行かな",
+   "とまではいかずとも"
+  ]
+ },
+ {
+  "id": "to-made-wa-iwanai",
+  "level": "N1",
+  "pattern": "～とまでは言わないが/とまでは言わないとしても",
+  "meaning": "I will not go so far as to say A, but B.",
+  "stems": [
+   "とまでは言わな",
+   "とまではいわな"
+  ]
+ },
+ {
+  "id": "tomo-arou",
+  "level": "N1",
+  "pattern": "～ともあろうものが",
+  "meaning": "N ともあろう者が, for someone of N's standing to do something unworthy.",
+  "stems": [
+   "ともあろう"
+  ]
+ },
+ {
+  "id": "tomo-naku",
+  "level": "N1",
+  "pattern": "～ともなく/ともなしに",
+  "meaning": "Doing A idly without intent (見るともなく), or from somewhere unknown.",
+  "stems": [
+   "ともなく",
+   "ともなしに"
+  ]
+ },
+ {
+  "id": "tomo-naru-to",
+  "level": "N1",
+  "pattern": "～ともなると/ともなれば",
+  "meaning": "Once it reaches the level of A, B changes accordingly.",
+  "stems": [
+   "ともなると",
+   "ともなれば"
+  ]
+ },
+ {
+  "id": "wo-kasanete",
+  "level": "N1",
+  "pattern": "～と/に～を重ねて",
+  "meaning": "Repeated A again and again (改良に改良を重ねて) for a hard-won result.",
+  "stems": [
+   "を重ね",
+   "をかさね"
+  ]
+ },
+ {
+  "id": "nai-made-mo",
+  "level": "N1",
+  "pattern": "～ないまでも",
+  "meaning": "Even if not as far as A, at least B.",
+  "stems": [
+   "ないまでも"
+  ]
+ },
+ {
+  "id": "nai-mono-demo-nai",
+  "level": "N1",
+  "pattern": "～ないものでもない",
+  "meaning": "It is not entirely impossible that A.",
+  "stems": [
+   "ないものでもな"
+  ]
+ },
+ {
+  "id": "nagara-ni",
+  "level": "N1",
+  "pattern": "～ながらに/ながらの",
+  "meaning": "State kept as it is (生まれながらに, 涙ながらに, 昔ながらの). Not ながら 'while'.",
+  "stems": [
+   "ながらに",
+   "ながらの"
+  ]
+ },
+ {
+  "id": "nakushite",
+  "level": "N1",
+  "pattern": "～なくして（は）",
+  "meaning": "Without A, B cannot be (努力なくして成功はない). Not 'having lost'.",
+  "stems": [
+   "なくして",
+   "無くして"
+  ]
+ },
+ {
+  "id": "nashi-ni",
+  "level": "N1",
+  "pattern": "～なしに/なしには/なしでは",
+  "meaning": "Without A, or B cannot happen without A.",
+  "stems": [
+   "なしに",
+   "なしでは",
+   "なしには",
+   "無しに",
+   "無しでは"
+  ]
+ },
+ {
+  "id": "nara-iza-shirazu",
+  "level": "N1",
+  "pattern": "～ならいざしらず",
+  "meaning": "A might be acceptable, but B is another matter.",
+  "stems": [
+   "いざしらず",
+   "いざ知らず"
+  ]
+ },
+ {
+  "id": "nara-de-wa",
+  "level": "N1",
+  "pattern": "～ならでは/ならではの",
+  "meaning": "Only possible with or unique to A.",
+  "stems": [
+   "ならでは"
+  ]
+ },
+ {
+  "id": "nari-as-soon-as",
+  "level": "N1",
+  "pattern": "～なり",
+  "meaning": "Dict verb + なり, the instant A, B (something unexpected). Not なり 'or' or なりに.",
+  "stems": [
+   "るなり、",
+   "見るなり",
+   "入るなり",
+   "聞くなり",
+   "着くなり"
+  ]
+ },
+ {
+  "id": "nari-tomo",
+  "level": "N1",
+  "pattern": "～なりとも",
+  "meaning": "At least A, even a little.",
+  "stems": [
+   "なりとも"
+  ]
+ },
+ {
+  "id": "nari-nari",
+  "level": "N1",
+  "pattern": "～なり～なり",
+  "meaning": "A なり B なり, do A or B or similar (a suggestion).",
+  "stems": [
+   "なりして",
+   "なり何なり",
+   "なりなんなり"
+  ]
+ },
+ {
+  "id": "nari-ni",
+  "level": "N1",
+  "pattern": "～なりに/なりの",
+  "meaning": "In A's own way, within A's limits (彼なりに, それなりの). Not かなり.",
+  "stems": [
+   "なりに",
+   "それなり",
+   "彼なり",
+   "自分なり",
+   "私なり"
+  ]
+ },
+ {
+  "id": "ni-atai-suru",
+  "level": "N1",
+  "pattern": "～に値する/に値しない",
+  "meaning": "Worth A, or not worth A (値しない).",
+  "stems": [
+   "に値す",
+   "に値し",
+   "にあたいす"
+  ]
+ },
+ {
+  "id": "ni-wa-ataranai",
+  "level": "N1",
+  "pattern": "～に（は）あたらない",
+  "meaning": "There is no need to A (驚くにはあたらない).",
+  "stems": [
+   "にはあたらな",
+   "には当たらな",
+   "にあたらな",
+   "に当たらな"
+  ]
+ },
+ {
+  "id": "ni-atte",
+  "level": "N1",
+  "pattern": "～にあって（は）/にあっても",
+  "meaning": "In the special situation A (この時代にあって). Not ある 'exists' + て.",
+  "stems": [
+   "にあって"
+  ]
+ },
+ {
+  "id": "ni-itatte",
+  "level": "N1",
+  "pattern": "～に至って/に至る/に至っては/に至っても",
+  "meaning": "Reaching the point A (an extreme). に至っては, as for A, the worst case.",
+  "stems": [
+   "に至",
+   "にいたっ",
+   "にいたる",
+   "にいたら",
+   "にいたり"
+  ]
+ },
+ {
+  "id": "ni-itaru-made",
+  "level": "N1",
+  "pattern": "～に至るまで",
+  "meaning": "All the way down to A, even including A.",
+  "stems": [
+   "に至るまで",
+   "にいたるまで"
+  ]
+ },
+ {
+  "id": "ni-ou-tokoro",
+  "level": "N1",
+  "pattern": "～に負うところが多い/に負うところが大きい",
+  "meaning": "Owes much to A.",
+  "stems": [
+   "負うところが",
+   "おうところが",
+   "負う所が"
+  ]
+ },
+ {
+  "id": "ni-okaremashite-wa",
+  "level": "N1",
+  "pattern": "～におかれましては",
+  "meaning": "Very formal honorific topic marker for a respected person (先生におかれましては).",
+  "stems": [
+   "におかれまして",
+   "におかれては"
+  ]
+ },
+ {
+  "id": "ni-wa-oyobanai",
+  "level": "N1",
+  "pattern": "～に（は）及ばない",
+  "meaning": "There is no need to A, or cannot match A (プロには及ばない).",
+  "stems": [
+   "に及ば",
+   "におよば",
+   "には及ば",
+   "にはおよば"
+  ]
+ },
+ {
+  "id": "ni-kakasenai",
+  "level": "N1",
+  "pattern": "～に欠かせない/が欠かせない",
+  "meaning": "Indispensable to A.",
+  "stems": [
+   "欠かせな",
+   "かかせな",
+   "欠かすことのできな",
+   "欠かすことができな"
+  ]
+ },
+ {
+  "id": "ni-kakattara",
+  "level": "N1",
+  "pattern": "～にかかったら/にかかっては/にかかると",
+  "meaning": "In the hands of A (formidable), everything is easily handled or beaten.",
+  "stems": [
+   "にかかったら",
+   "にかかっては",
+   "にかかると"
+  ]
+ },
+ {
+  "id": "ni-kakatte-iru",
+  "level": "N1",
+  "pattern": "～にかかっている",
+  "meaning": "Depends entirely on A. Not にかかる 'catch an illness'.",
+  "stems": [
+   "にかかって",
+   "に掛かって",
+   "に懸かって"
+  ]
+ },
+ {
+  "id": "ni-kagitta-koto-de-wa-nai",
+  "level": "N1",
+  "pattern": "～に限ったことではない",
+  "meaning": "Is not limited to A, not only A's problem.",
+  "stems": [
+   "に限ったこと",
+   "に限った話"
+  ]
+ },
+ {
+  "id": "ni-kakotsukete",
+  "level": "N1",
+  "pattern": "～にかこつけて",
+  "meaning": "Using A as a pretext.",
+  "stems": [
+   "かこつけ",
+   "託け"
+  ]
+ },
+ {
+  "id": "ni-katakunai",
+  "level": "N1",
+  "pattern": "～にかたくない",
+  "meaning": "It is not hard to A (想像にかたくない).",
+  "stems": [
+   "にかたくな",
+   "に難くな"
+  ]
+ },
+ {
+  "id": "ni-kamakete",
+  "level": "N1",
+  "pattern": "～にかまけて",
+  "meaning": "Too busy with A to do other things.",
+  "stems": [
+   "かまけ"
+  ]
+ },
+ {
+  "id": "ni-koshita-koto-wa-nai",
+  "level": "N1",
+  "pattern": "～に越したことはない",
+  "meaning": "Nothing is better than A, A is ideal.",
+  "stems": [
+   "越したことは",
+   "こしたことは",
+   "越した事は"
+  ]
+ },
+ {
+  "id": "ni-shiku-wa-nai",
+  "level": "N1",
+  "pattern": "～に如くはない",
+  "meaning": "Nothing is better than A (literary).",
+  "stems": [
+   "に如くは",
+   "にしくは"
+  ]
+ },
+ {
+  "id": "ni-shite",
+  "level": "N1",
+  "pattern": "～にして",
+  "meaning": "N にして, at stage N (4回目にして), both N and B, or only N could. Not にする te-form.",
+  "stems": [
+   "回目にして",
+   "にしてようやく",
+   "にして初めて",
+   "にしてはじめて",
+   "歳にして",
+   "にして既に",
+   "にしてすでに"
+  ]
+ },
+ {
+  "id": "ni-shinobinai",
+  "level": "N1",
+  "pattern": "～に忍びない",
+  "meaning": "Cannot bear to A (見るに忍びない).",
+  "stems": [
+   "忍びな",
+   "しのびな"
+  ]
+ },
+ {
+  "id": "ni-junjite",
+  "level": "N1",
+  "pattern": "～に準じ/に準じて/に準じる",
+  "meaning": "Treated in accordance with A, as a standard.",
+  "stems": [
+   "に準じ",
+   "に準ず"
+  ]
+ },
+ {
+  "id": "ni-sokushite",
+  "level": "N1",
+  "pattern": "～に即して/に即した/に則して/に則した",
+  "meaning": "In line with A (facts, rules).",
+  "stems": [
+   "に即し",
+   "に即す",
+   "に則し",
+   "に則す",
+   "にそくし"
+  ]
+ },
+ {
+  "id": "ni-taeru",
+  "level": "N1",
+  "pattern": "～にたえる/にたえない",
+  "meaning": "Worth A (鑑賞にたえる), cannot bear to A (見るにたえない), or deeply A (感謝にたえない).",
+  "stems": [
+   "にたえ",
+   "に堪え",
+   "に耐え"
+  ]
+ },
+ {
+  "id": "ni-taru",
+  "level": "N1",
+  "pattern": "～に足りる/に足る",
+  "meaning": "Worth A, sufficient for A (信頼に足る).",
+  "stems": [
+   "に足る",
+   "に足り",
+   "にたる"
+  ]
+ },
+ {
+  "id": "ni-taranai",
+  "level": "N1",
+  "pattern": "～に足りない/に足らない",
+  "meaning": "Not worth A, not enough to A (恐れるに足らない).",
+  "stems": [
+   "に足りな",
+   "に足らな",
+   "にたりな",
+   "にたらな"
+  ]
+ },
+ {
+  "id": "ni-terashite",
+  "level": "N1",
+  "pattern": "～に照らして",
+  "meaning": "In light of A (law, rules), judging against it.",
+  "stems": [
+   "に照らし",
+   "にてらし"
+  ]
+ },
+ {
+  "id": "ni-todomarazu",
+  "level": "N1",
+  "pattern": "～にとどまらず",
+  "meaning": "Not stopping at A, extending further.",
+  "stems": [
+   "にとどまらず",
+   "に留まらず",
+   "に止まらず",
+   "にとどまらな"
+  ]
+ },
+ {
+  "id": "ni-nottotte",
+  "level": "N1",
+  "pattern": "～に則って",
+  "meaning": "In accordance with A (rules, tradition).",
+  "stems": [
+   "に則っ",
+   "にのっと",
+   "に則り"
+  ]
+ },
+ {
+  "id": "ni-wa-muri-ga-aru",
+  "level": "N1",
+  "pattern": "～には無理がある",
+  "meaning": "There is something unreasonable in A.",
+  "stems": [
+   "には無理があ",
+   "にはむりがあ",
+   "に無理があ"
+  ]
+ },
+ {
+  "id": "ni-hikikae",
+  "level": "N1",
+  "pattern": "～にひきかえ/にひきかえて",
+  "meaning": "In contrast to A. Not 引き換えに 'in exchange for'.",
+  "stems": [
+   "ひきかえ",
+   "引き換え",
+   "引きかえ"
+  ]
+ },
+ {
+  "id": "ni-mo-hodo-ga-aru",
+  "level": "N1",
+  "pattern": "～にもほどがある",
+  "meaning": "A goes too far, there are limits.",
+  "stems": [
+   "にもほどがあ",
+   "にも程があ"
+  ]
+ },
+ {
+  "id": "ni-mo-mashite",
+  "level": "N1",
+  "pattern": "～にも増して",
+  "meaning": "Even more than A.",
+  "stems": [
+   "にも増し",
+   "にもまし"
+  ]
+ },
+ {
+  "id": "ni-yoru-tokoro",
+  "level": "N1",
+  "pattern": "～によるところが大きい",
+  "meaning": "Owes largely to A.",
+  "stems": [
+   "によるところが",
+   "に因るところが",
+   "による所が"
+  ]
+ },
+ {
+  "id": "no-itari",
+  "level": "N1",
+  "pattern": "～の至りだ",
+  "meaning": "The utmost of A (光栄の至り).",
+  "stems": [
+   "の至り",
+   "のいたり"
+  ]
+ },
+ {
+  "id": "no-kiwami",
+  "level": "N1",
+  "pattern": "～の極みだ",
+  "meaning": "The height of A (感激の極み).",
+  "stems": [
+   "の極み",
+   "のきわみ"
+  ]
+ },
+ {
+  "id": "no-nan-no",
+  "level": "N1",
+  "pattern": "～のなんの",
+  "meaning": "Saying A and such, making excuses.",
+  "stems": [
+   "のなんの",
+   "の何の"
+  ]
+ },
+ {
+  "id": "wa-oroka",
+  "level": "N1",
+  "pattern": "～はおろか",
+  "meaning": "Not to mention A, even B (usually negative).",
+  "stems": [
+   "はおろか"
+  ]
+ },
+ {
+  "id": "ba-koso",
+  "level": "N1",
+  "pattern": "～ばこそ",
+  "meaning": "Precisely because A, B (formal).",
+  "stems": [
+   "ばこそ"
+  ]
+ },
+ {
+  "id": "wa-sateoki",
+  "level": "N1",
+  "pattern": "～はさておき/はさておいて",
+  "meaning": "Setting A aside for now.",
+  "stems": [
+   "さておき",
+   "さておい"
+  ]
+ },
+ {
+  "id": "hazumi",
+  "level": "N1",
+  "pattern": "～弾み",
+  "meaning": "The momentum of A (転んだ弾みに) caused something unintended. Not 弾みがつく 'gain momentum'.",
+  "stems": [
+   "弾み",
+   "はずみ"
+  ]
+ },
+ {
+  "id": "socchinoke",
+  "level": "N1",
+  "pattern": "～はそっちのけで/をそっちのけで",
+  "meaning": "Ignoring A to do something else.",
+  "stems": [
+   "そっちのけ",
+   "そっち退け"
+  ]
+ },
+ {
+  "id": "ba-sore-made-da",
+  "level": "N1",
+  "pattern": "～ばそれまでだ",
+  "meaning": "If A happens, that is the end of it.",
+  "stems": [
+   "ばそれまで"
+  ]
+ },
+ {
+  "id": "hame-ni-naru",
+  "level": "N1",
+  "pattern": "～羽目になる/羽目に陥る",
+  "meaning": "Ended up having to A (an unwanted outcome).",
+  "stems": [
+   "羽目に",
+   "はめに",
+   "ハメに"
+  ]
+ },
+ {
+  "id": "bekarazu",
+  "level": "N1",
+  "pattern": "～べからず/べからざる",
+  "meaning": "Must not A (signs, rules). べからざる + N, an N one must not do.",
+  "stems": [
+   "べから"
+  ]
+ },
+ {
+  "id": "beku",
+  "level": "N1",
+  "pattern": "～べく",
+  "meaning": "Dict verb + べく, in order to A (formal, written). Not なるべく or べき.",
+  "stems": [
+   "べく"
+  ]
+ },
+ {
+  "id": "beku-shite",
+  "level": "N1",
+  "pattern": "～べくして",
+  "meaning": "Happened as it was bound to (起こるべくして起こった).",
+  "stems": [
+   "べくして"
+  ]
+ },
+ {
+  "id": "beku-mo-nai",
+  "level": "N1",
+  "pattern": "～べくもない",
+  "meaning": "Cannot possibly A (望むべくもない).",
+  "stems": [
+   "べくもな"
+  ]
+ },
+ {
+  "id": "majiki",
+  "level": "N1",
+  "pattern": "～まじき",
+  "meaning": "N にあるまじき, conduct unbecoming of N.",
+  "stems": [
+   "まじき",
+   "あるまじ"
+  ]
+ },
+ {
+  "id": "made-shite",
+  "level": "N1",
+  "pattern": "～までして",
+  "meaning": "Going as far as A (借金までして).",
+  "stems": [
+   "までして"
+  ]
+ },
+ {
+  "id": "made-da",
+  "level": "N1",
+  "pattern": "～までだ/までのことだ",
+  "meaning": "Simply did A, nothing more, or if so, will simply A.",
+  "stems": [
+   "までだ",
+   "までのこと",
+   "までです"
+  ]
+ },
+ {
+  "id": "made-mo-nai",
+  "level": "N1",
+  "pattern": "～までもなく/までもない",
+  "meaning": "No need to A (言うまでもない).",
+  "stems": [
+   "までもな"
+  ]
+ },
+ {
+  "id": "mamire",
+  "level": "N1",
+  "pattern": "～まみれ",
+  "meaning": "Covered in A (汗まみれ, 泥まみれ).",
+  "stems": [
+   "まみれ",
+   "塗れ"
+  ]
+ },
+ {
+  "id": "meku",
+  "level": "N1",
+  "pattern": "～めく",
+  "meaning": "N + めく, takes on a hint of N (春めく, 謎めいた).",
+  "stems": [
+   "めく",
+   "めいた",
+   "めいて",
+   "めかし"
+  ]
+ },
+ {
+  "id": "wo-kaerimizu",
+  "level": "N1",
+  "pattern": "～も顧みず/を顧みず",
+  "meaning": "Without regard for A (danger, oneself).",
+  "stems": [
+   "顧みず",
+   "かえりみず"
+  ]
+ },
+ {
+  "id": "mo-saru-koto-nagara",
+  "level": "N1",
+  "pattern": "～もさることながら",
+  "meaning": "A is of course true, and B even more so.",
+  "stems": [
+   "さることながら",
+   "然ることながら"
+  ]
+ },
+ {
+  "id": "mono-to-omowareru",
+  "level": "N1",
+  "pattern": "～ものと思われる",
+  "meaning": "It is believed that A (formal).",
+  "stems": [
+   "ものと思われ",
+   "ものとおもわれ"
+  ]
+ },
+ {
+  "id": "mono-wo",
+  "level": "N1",
+  "pattern": "～ものを",
+  "meaning": "If only A had been done, B. Regret. Not the noun もの + を.",
+  "stems": [
+   "ものを、",
+   "いいものを",
+   "よいものを"
+  ]
+ },
+ {
+  "id": "ya-ina-ya",
+  "level": "N1",
+  "pattern": "～や/や否や",
+  "meaning": "As soon as A, B.",
+  "stems": [
+   "や否や",
+   "やいなや"
+  ]
+ },
+ {
+  "id": "yasaki-ni",
+  "level": "N1",
+  "pattern": "～矢先に",
+  "meaning": "Just when about to A, B happened.",
+  "stems": [
+   "矢先",
+   "やさき"
+  ]
+ },
+ {
+  "id": "ya-shinai",
+  "level": "N1",
+  "pattern": "～やしない/はしない",
+  "meaning": "Stem + やしない/はしない, will never A (strong denial).",
+  "stems": [
+   "やしな",
+   "やしません",
+   "はしない"
+  ]
+ },
+ {
+  "id": "yare-yare",
+  "level": "N1",
+  "pattern": "やれ～やれ～",
+  "meaning": "やれ A だ、やれ B だ, listing complaints or busyness.",
+  "stems": [
+   "だ、やれ",
+   "だの、やれ"
+  ]
+ },
+ {
+  "id": "yue-ni",
+  "level": "N1",
+  "pattern": "～（が）ゆえ（に）/ゆえの",
+  "meaning": "Because of A (formal, written).",
+  "stems": [
+   "ゆえ",
+   "が故"
+  ]
+ },
+ {
+  "id": "you-ni-yotte-wa",
+  "level": "N1",
+  "pattern": "～ようによっては",
+  "meaning": "Depending on how one A (使いようによっては).",
+  "stems": [
+   "ようによって",
+   "様によって"
+  ]
+ },
+ {
+  "id": "wo-oite",
+  "level": "N1",
+  "pattern": "～をおいて",
+  "meaning": "N をおいて（ほかに）ない, no one or nothing other than N.",
+  "stems": [
+   "をおいて",
+   "を措いて"
+  ]
+ },
+ {
+  "id": "wo-oshite",
+  "level": "N1",
+  "pattern": "～を押して/を押し切って",
+  "meaning": "Pushing through A (opposition, illness) anyway.",
+  "stems": [
+   "を押して",
+   "を押し切",
+   "をおして"
+  ]
+ },
+ {
+  "id": "wo-kagiri-ni",
+  "level": "N1",
+  "pattern": "～を限りに",
+  "meaning": "As of A, ending there (今日を限りに), or 声を限りに, at the top of one's voice.",
+  "stems": [
+   "を限りに",
+   "をかぎりに"
+  ]
+ },
+ {
+  "id": "wo-kawakiri-ni",
+  "level": "N1",
+  "pattern": "～を皮切りに（して）",
+  "meaning": "Starting with A, a series follows.",
+  "stems": [
+   "皮切り",
+   "かわきり"
+  ]
+ },
+ {
+  "id": "wo-ki-ni",
+  "level": "N1",
+  "pattern": "～を機に",
+  "meaning": "Taking A as the occasion to B.",
+  "stems": [
+   "を機に",
+   "を機と"
+  ]
+ },
+ {
+  "id": "wo-kinji-enai",
+  "level": "N1",
+  "pattern": "～を禁じ得ない",
+  "meaning": "Cannot help feeling A (同情を禁じ得ない).",
+  "stems": [
+   "禁じ得",
+   "禁じえ"
+  ]
+ },
+ {
+  "id": "wo-naigashiro",
+  "level": "N1",
+  "pattern": "～を蔑ろにする",
+  "meaning": "Treat A with disregard.",
+  "stems": [
+   "蔑ろ",
+   "ないがしろ"
+  ]
+ },
+ {
+  "id": "wo-naozari",
+  "level": "N1",
+  "pattern": "～をなおざりにして",
+  "meaning": "Neglecting A.",
+  "stems": [
+   "なおざり",
+   "等閑"
+  ]
+ },
+ {
+  "id": "wo-hikaete",
+  "level": "N1",
+  "pattern": "～を控え/を控えて/を控えた/に控える",
+  "meaning": "With A (an event) close at hand, or a date に控える. Not 控える 'refrain from'.",
+  "stems": [
+   "を控え",
+   "をひかえ",
+   "に控え"
+  ]
+ },
+ {
+  "id": "wo-fumaete",
+  "level": "N1",
+  "pattern": "～を踏まえ/を踏まえて",
+  "meaning": "Based on or taking A into account.",
+  "stems": [
+   "踏まえ",
+   "ふまえ"
+  ]
+ },
+ {
+  "id": "wo-furidashi-ni",
+  "level": "N1",
+  "pattern": "～を振り出しに",
+  "meaning": "Starting from A (as a career's first step).",
+  "stems": [
+   "振り出し",
+   "ふりだし",
+   "振出し"
+  ]
+ },
+ {
+  "id": "wo-hete",
+  "level": "N1",
+  "pattern": "～を経て",
+  "meaning": "Through or after going through A (a process).",
+  "stems": [
+   "を経て",
+   "を経た",
+   "を経る",
+   "を経ず",
+   "をへて"
+  ]
+ },
+ {
+  "id": "wo-motte",
+  "level": "N1",
+  "pattern": "～をもって/をもちまして",
+  "meaning": "By means of A (formal), or as of date A (本日をもって終了). Not 持って 'holding'.",
+  "stems": [
+   "をもって",
+   "を以て",
+   "を以って",
+   "をもちまして"
+  ]
+ },
+ {
+  "id": "wo-mono-tomo-sezu",
+  "level": "N1",
+  "pattern": "～をものともせずに",
+  "meaning": "Undaunted by A.",
+  "stems": [
+   "ものともせ"
+  ]
+ },
+ {
+  "id": "wo-yoginaku-saseru",
+  "level": "N1",
+  "pattern": "～を余儀なくさせる",
+  "meaning": "A forced B to happen.",
+  "stems": [
+   "余儀なくさせ",
+   "余儀なくし"
+  ]
+ },
+ {
+  "id": "wo-yoginaku-sareru",
+  "level": "N1",
+  "pattern": "～を余儀なくされる",
+  "meaning": "Was forced to A.",
+  "stems": [
+   "余儀なくされ"
+  ]
+ },
+ {
+  "id": "wo-yoso-ni",
+  "level": "N1",
+  "pattern": "～をよそに",
+  "meaning": "Ignoring A (others' worry).",
+  "stems": [
+   "をよそに",
+   "を余所に"
+  ]
+ },
+ {
+  "id": "n-ga-tame",
+  "level": "N1",
+  "pattern": "～んがため（に）/んがための",
+  "meaning": "Stem + んがため, in order to A (literary).",
+  "stems": [
+   "んがため",
+   "んが為"
+  ]
+ },
+ {
+  "id": "n-ja-nakatta",
+  "level": "N1",
+  "pattern": "～んじゃなかった",
+  "meaning": "Should not have done A, regret.",
+  "stems": [
+   "んじゃなかった"
+  ]
+ },
+ {
+  "id": "n-bakari-ni",
+  "level": "N1",
+  "pattern": "～んばかりに/んばかりの/んばかりだ",
+  "meaning": "As if about to A (泣かんばかり), or as if to say A.",
+  "stems": [
+   "んばかり"
+  ]
+ },
+ {
+  "id": "wo-uke-te",
+  "level": "news",
+  "pattern": "～を受け（て）",
+  "meaning": "Following and in response to A (an event, a ruling), B acted. Not 受ける 'receive' a thing.",
+  "stems": [
+   "を受け",
+   "をうけ"
+  ]
+ },
+ {
+  "id": "to-mirareru",
+  "level": "news",
+  "pattern": "～とみられる",
+  "meaning": "A is believed or estimated to be the case (a reported inference).",
+  "stems": [
+   "とみられ",
+   "と見られ"
+  ]
+ },
+ {
+  "id": "to-shite-iru",
+  "level": "news",
+  "pattern": "～としている",
+  "meaning": "Reports a source's stated position, 'says that A'. Not しようとしている 'about to'.",
+  "stems": [
+   "としてい",
+   "としてお"
+  ]
+ },
+ {
+  "id": "houshin-da",
+  "level": "news",
+  "pattern": "～方針だ",
+  "meaning": "An organization plans to A, a decided policy reported as future action.",
+  "stems": [
+   "方針だ",
+   "方針で",
+   "方針。",
+   "方針です",
+   "方針という"
+  ]
+ },
+ {
+  "id": "mitooshi-da",
+  "level": "news",
+  "pattern": "～見通しだ",
+  "meaning": "A is projected to happen (a forecast).",
+  "stems": [
+   "見通しだ",
+   "見通しで",
+   "見通し。",
+   "見通しとな",
+   "見通しです"
+  ]
+ },
+ {
+  "id": "mikomi-da",
+  "level": "news",
+  "pattern": "～見込みだ",
+  "meaning": "A is expected to happen, going by current plans or figures.",
+  "stems": [
+   "見込みだ",
+   "見込みで",
+   "見込み。",
+   "見込みとな",
+   "見込みです"
+  ]
+ },
+ {
+  "id": "kamae-da",
+  "level": "news",
+  "pattern": "～構えだ",
+  "meaning": "Is poised and ready to A (a declared stance).",
+  "stems": [
+   "構えだ",
+   "構えで",
+   "構え。",
+   "構えを見せ",
+   "構えです"
+  ]
+ },
+ {
+  "id": "to-sareru",
+  "level": "news",
+  "pattern": "～とされる",
+  "meaning": "A is said or held to be the case (attributed or widely accepted).",
+  "stems": [
+   "とされ"
+  ]
+ },
+ {
+  "id": "kangae-wo-shimeshita",
+  "level": "news",
+  "pattern": "～考えを示した",
+  "meaning": "A named speaker stated the view or plan that A.",
+  "stems": [
+   "考えを示"
+  ]
+ },
+ {
+  "id": "ni-noboru",
+  "level": "news",
+  "pattern": "～に上る",
+  "meaning": "A figure reaches as many as N, stressing a large total. Not 上る 'climb'.",
+  "stems": [
+   "に上る",
+   "に上っ",
+   "に上り",
+   "にのぼ"
+  ]
+ },
+ {
+  "id": "ikou-wo-shimeshita",
+  "level": "news",
+  "pattern": "～意向を示した",
+  "meaning": "Expressed an intention to A, often not yet final.",
+  "stems": [
+   "意向を"
+  ]
+ },
+ {
+  "id": "houshin-wo-katameta",
+  "level": "news",
+  "pattern": "～方針を固めた",
+  "meaning": "Has settled on a plan to A, ahead of a formal announcement.",
+  "stems": [
+   "方針を固め"
+  ]
+ },
+ {
+  "id": "houkou-de-chousei",
+  "level": "news",
+  "pattern": "～方向で調整している",
+  "meaning": "Arrangements are under way toward A, not yet final.",
+  "stems": [
+   "方向で調整",
+   "方向で検討"
+  ]
+ },
+ {
+  "id": "utagai-de",
+  "level": "news",
+  "pattern": "～疑いで（逮捕）",
+  "meaning": "Arrested or investigated on suspicion of A.",
+  "stems": [
+   "疑いで",
+   "疑いが持たれ",
+   "疑いがもたれ"
+  ]
+ },
+ {
+  "id": "to-shita-ue-de",
+  "level": "news",
+  "pattern": "～とした上で",
+  "meaning": "After first stating A, the speaker went on to B.",
+  "stems": [
+   "とした上で",
+   "としたうえで"
+  ]
+ },
+ {
+  "id": "ni-fumikitta",
+  "level": "news",
+  "pattern": "～に踏み切った",
+  "meaning": "Went ahead with A after hesitation, a decisive step.",
+  "stems": [
+   "に踏み切",
+   "にふみき"
+  ]
+ },
+ {
+  "id": "wo-shiya-ni",
+  "level": "news",
+  "pattern": "～を視野に",
+  "meaning": "With A in view as a possible option or goal.",
+  "stems": [
+   "を視野に",
+   "も視野に"
+  ]
+ },
+ {
+  "id": "mikata-wo-shimeshita",
+  "level": "news",
+  "pattern": "～見方を示した",
+  "meaning": "Gave the assessment that A (an analyst's or official's reading).",
+  "stems": [
+   "見方を示"
+  ]
+ },
+ {
+  "id": "moyou-da",
+  "level": "news",
+  "pattern": "～模様だ",
+  "meaning": "It appears that A (a provisional report). Not 模様 'pattern'.",
+  "stems": [
+   "模様だ",
+   "模様で",
+   "模様。",
+   "もようだ"
+  ]
+ },
+ {
+  "id": "ni-oikomareta",
+  "level": "news",
+  "pattern": "～に追い込まれた",
+  "meaning": "Was driven into A (resignation, closure) against one's will.",
+  "stems": [
+   "に追い込まれ",
+   "に追いこまれ"
+  ]
+ }
+]
