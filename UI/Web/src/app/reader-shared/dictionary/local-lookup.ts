@@ -10,7 +10,9 @@ import {
 } from '../../_models/dictionary/dictionary';
 import {markedReadingOf} from './marked-reading';
 import {
+  holdsCommon,
   isBound,
+  isOneKanji,
   markedForResolver,
   NO_READINGS,
   readingGroups,
@@ -117,6 +119,7 @@ export function localLookup(page: EpubPageTokens, request: LocalLookupRequest,
   // The word of the token that ends where this one starts, as the server's WordBefore
   const beforeW = block.tokens.find(t => t[1] === tokenS)?.[2] ?? null;
   const before = beforeW === null ? null : wordOf(page, beforeW);
+  const common = holdsCommon(readingGroups(word.entries, word.senses ?? [], word.lemma), tokenReading);
   const readings = request.sub === null
     ? readingsOf(word, {
       marked: markedForResolver(markedReadingOf(blockText, tokenS, tokenE, block.ruby ?? [], word.lemma)),
@@ -124,7 +127,8 @@ export function localLookup(page: EpubPageTokens, request: LocalLookupRequest,
       hint: word.hint ?? null,
       tokenReading,
       blind: block.blind?.includes(tokenS) ?? false,
-      bound: isBound(blockText, tokenS, word.pos ?? '', before?.pos ?? null),
+      bound: isBound(blockText, tokenS, word.pos ?? '', before?.pos ?? null, common),
+      oneKanji: isOneKanji(word.lemma),
     })
     : readingsOf(word, {tokenReading});
 
@@ -146,7 +150,7 @@ function readingsOf(word: EpubPageWord, input: Partial<Omit<ResolverInput, 'grou
   if (word.entries === undefined) return {...NO_READINGS, groups: []};
   return resolveReadings({
     groups: readingGroups(word.entries, word.senses ?? [], word.lemma),
-    marked: null, choice: null, hint: null, tokenReading: null, blind: false, bound: false,
+    marked: null, choice: null, hint: null, tokenReading: null, blind: false, bound: false, oneKanji: false,
     ...input,
   });
 }

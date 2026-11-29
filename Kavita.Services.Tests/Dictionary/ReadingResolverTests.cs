@@ -102,8 +102,8 @@ public class ReadingResolverTests
 
     private static ReadingInputs Inputs(IReadOnlyList<ReadingGroupDto>? groups, MarkedReadingResult? marked = null,
         string? choice = null, ReadingHintDto? hint = null, string? tokenReading = null, bool blind = false,
-        bool bound = false) =>
-        new(groups, marked, choice, hint, tokenReading, blind, bound);
+        bool bound = false, bool oneKanji = false) =>
+        new(groups, marked, choice, hint, tokenReading, blind, bound, oneKanji);
 
     private static IEnumerable<string> FirstReadings(ReadingsDto result) => result.Groups.Select(g => g.Readings[0]);
 
@@ -499,9 +499,27 @@ public class ReadingResolverTests
             ["もぐる", "くぐる"]
         },
         {
-            "ranks within five times keep 分's blind rare ふん first, whatever JMdict marks common",
+            "ranks within five times keep a blind rare ふん first in a word that isn't one kanji",
             Inputs(MinuteGroups, tokenReading: "ふん", blind: true),
             new ReadingsDto(ReadingLevel.Guess, ReadingSource.Tokenizer, null, "ふん", false, []),
+            ["ふん", "ぶん"]
+        },
+        {
+            "ranks within five times give 分's blind rare ふん, one kanji, to the common group, as a guess",
+            Inputs(MinuteGroups, tokenReading: "ふん", blind: true, oneKanji: true),
+            new ReadingsDto(ReadingLevel.Guess, ReadingSource.Dictionary, null, "ぶん", false, []),
+            ["ぶん", "ふん"]
+        },
+        {
+            "a bound blind rare ふん on one kanji keeps the tokenizer's group",
+            Inputs(MinuteGroups, tokenReading: "ふん", blind: true, bound: true, oneKanji: true),
+            new ReadingsDto(ReadingLevel.Guess, ReadingSource.Tokenizer, null, "ふん", false, []),
+            ["ふん", "ぶん"]
+        },
+        {
+            "a rare ふん on one kanji that the sentence chose keeps the tokenizer's group",
+            Inputs(MinuteGroups, tokenReading: "ふん", oneKanji: true),
+            new ReadingsDto(ReadingLevel.Likely, ReadingSource.Tokenizer, null, "ふん", false, []),
             ["ふん", "ぶん"]
         },
         {
@@ -751,6 +769,54 @@ public class ReadingResolverTests
         Assert.Equal(bound, inputs.Bound);
         Assert.False(ReadingResolver.ForToken(block, block.Tokens[1], Get with { Pos = "名詞" }, null, null, Aru).Bound);
         Assert.False(ReadingResolver.ForToken(block, block.Tokens[1], Get, null, null).Bound);
+    }
+
+    /// <summary>
+    /// 漁る read すなどる or いさる in an entry that isn't common and has no rank, and あさる in a common one ranked 8545
+    /// </summary>
+    private static StoredWord Fish => new(8, "漁る", "動詞", false, "すなどる", null, ["すなどる", "いさる", "あさる"],
+        [Sense("1202430:1"), Sense("1202440:1")], "lex")
+    {
+        Entries = [new WordEntryDto(1202430, false, ["すなどる", "いさる"]), new WordEntryDto(1202440, true, ["あさる"], 8545)],
+    };
+
+    [Fact]
+    public void ForToken_OfAVerbAfterAVerbInARareGroupIsFree()
+    {
+        // 漁る after the verb ある, read すなどる by fixed cost in a group that isn't common
+        var block = new StoredBlock(0, "あり漁る",
+            [new TokenDto(0, 2, Aru.Id, "あり", null), new TokenDto(2, 4, Fish.Id, "すなどる", null)]) { Blind = [2] };
+
+        var inputs = ReadingResolver.ForToken(block, block.Tokens[1], Fish, null, null, Aru);
+        var result = ReadingResolver.Resolve(inputs);
+
+        Assert.False(inputs.Bound);
+        Assert.Equal((ReadingLevel.Guess, ReadingSource.Dictionary, "あさる"), (result.Level, result.Source, result.Pick));
+    }
+
+    [Theory]
+    [InlineData("塵", true)]
+    [InlineData("𠮟", true)] // outside the basic plane
+    [InlineData("々", true)]
+    [InlineData("堪える", false)]
+    [InlineData("河岸", false)]
+    [InlineData("ごみ", false)]
+    [InlineData("", false)]
+    public void IsOneKanji_IsOneKanjiAndNothingElse(string lemma, bool one)
+    {
+        Assert.Equal(one, ReadingResolver.IsOneKanji(lemma));
+    }
+
+    [Fact]
+    public void HoldsCommon_ReadsTheFirstGroupHoldingTheReading()
+    {
+        var groups = ReadingGroups.Of(Fish);
+
+        Assert.True(ReadingResolver.HoldsCommon(groups, "あさる"));
+        Assert.False(ReadingResolver.HoldsCommon(groups, "いさる"));
+        Assert.False(ReadingResolver.HoldsCommon(groups, "ぱちぱち"));
+        Assert.False(ReadingResolver.HoldsCommon(groups, null));
+        Assert.False(ReadingResolver.HoldsCommon(null, "あさる"));
     }
 
     [Fact]

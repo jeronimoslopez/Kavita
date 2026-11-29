@@ -4,7 +4,9 @@ import {
   FREQUENCY_FACTOR,
   frequencyPick,
   groupKey,
+  holdsCommon,
   isBound,
+  isOneKanji,
   markedForResolver,
   readingGroups,
   resolveReadings,
@@ -75,7 +77,7 @@ const series = (reading: string): ReadingHint => ({reading, printed: reading, so
 
 function input(overrides: Partial<ResolverInput>): ResolverInput {
   return {groups: blink, marked: null, choice: null, hint: null, tokenReading: null, blind: false, bound: false,
-    ...overrides};
+    oneKanji: false, ...overrides};
 }
 
 const firsts = (readings: LookupReadings) => readings.groups.map(g => g.readings[0]);
@@ -202,11 +204,33 @@ describe('isBound', () => {
     });
   }
 
-  it('is true for a verb after a verb, and false for anything else after one', () => {
-    expect(isBound('あり得る', 2, '動詞', '動詞')).toBe(true);
-    expect(isBound('あり得る', 2, '名詞', '動詞')).toBe(false);
-    expect(isBound('を得る', 1, '動詞', '名詞')).toBe(false);
-    expect(isBound('を得る', 1, '動詞', null)).toBe(false);
+  it('is true for a verb after a verb in a common group, and false for anything else after one', () => {
+    expect(isBound('あり得る', 2, '動詞', '動詞', true)).toBe(true);
+    expect(isBound('あり得る', 2, '動詞', '動詞', false)).toBe(false);
+    expect(isBound('あり得る', 2, '名詞', '動詞', true)).toBe(false);
+    expect(isBound('を得る', 1, '動詞', '名詞', true)).toBe(false);
+    expect(isBound('を得る', 1, '動詞', null, true)).toBe(false);
+  });
+});
+
+describe('isOneKanji', () => {
+  it('is true for one kanji and nothing else', () => {
+    for (const lemma of ['塵', '𠮟', '々']) expect(isOneKanji(lemma)).toBe(true);
+    for (const lemma of ['堪える', '河岸', 'ごみ', '']) expect(isOneKanji(lemma)).toBe(false);
+  });
+});
+
+describe('holdsCommon', () => {
+  const fish = [
+    {seq: 1, readings: ['すなどる', 'いさる'], common: false, senses: [], rank: null},
+    {seq: 2, readings: ['あさる'], common: true, senses: [], rank: 8545},
+  ];
+
+  it('reads the first group holding the reading', () => {
+    expect(holdsCommon(fish, 'あさる')).toBe(true);
+    expect(holdsCommon(fish, 'いさる')).toBe(false);
+    expect(holdsCommon(fish, 'ぱちぱち')).toBe(false);
+    expect(holdsCommon(fish, null)).toBe(false);
   });
 });
 
@@ -409,9 +433,24 @@ describe('resolveReadings', () => {
       level: 'guess', source: 'dictionary', shown: null, pick: 'もぐる', bookOnly: false, firsts: ['もぐる', 'くぐる'],
     },
     {
-      name: 'ranks within five times keep 分\'s blind rare ふん first, whatever JMdict marks common',
+      name: 'ranks within five times keep a blind rare ふん first in a word that isn\'t one kanji',
       input: input({groups: minute, tokenReading: 'ふん', blind: true}),
       level: 'guess', source: 'tokenizer', shown: null, pick: 'ふん', bookOnly: false, firsts: ['ふん', 'ぶん'],
+    },
+    {
+      name: 'ranks within five times give 分\'s blind rare ふん, one kanji, to the common group, as a guess',
+      input: input({groups: minute, tokenReading: 'ふん', blind: true, oneKanji: true}),
+      level: 'guess', source: 'dictionary', shown: null, pick: 'ぶん', bookOnly: false, firsts: ['ぶん', 'ふん'],
+    },
+    {
+      name: 'a bound blind rare ふん on one kanji keeps the tokenizer\'s group',
+      input: input({groups: minute, tokenReading: 'ふん', blind: true, bound: true, oneKanji: true}),
+      level: 'guess', source: 'tokenizer', shown: null, pick: 'ふん', bookOnly: false, firsts: ['ふん', 'ぶん'],
+    },
+    {
+      name: 'a rare ふん on one kanji that the sentence chose keeps the tokenizer\'s group',
+      input: input({groups: minute, tokenReading: 'ふん', oneKanji: true}),
+      level: 'likely', source: 'tokenizer', shown: null, pick: 'ふん', bookOnly: false, firsts: ['ふん', 'ぶん'],
     },
     {
       name: 'ranks within five times keep 分\'s blind common ぶん from the tokenizer',

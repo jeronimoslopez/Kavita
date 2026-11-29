@@ -22,9 +22,11 @@ export interface ResolverInput {
   hint: ReadingHint | null;
   tokenReading: string | null;
   blind: boolean;
-  /** The occurrence is a suffix, follows a numeral or is a verb after a verb, from isBound. A part or a phrase is never
-   * bound */
+  /** The occurrence is a suffix, follows a numeral or is a verb after a verb read in a common group, from isBound. A
+   * part or a phrase is never bound */
   bound: boolean;
+  /** The word's lemma is a single kanji and nothing else, from isOneKanji */
+  oneKanji: boolean;
 }
 
 /** What a word gives when its data has no `entries`, which version 2 data never has */
@@ -114,7 +116,7 @@ function hasKanji(text: string): boolean {
  * group and `bookOnly`
  */
 export function resolveReadings(input: ResolverInput): LookupReadings {
-  const {groups, marked, choice, hint, tokenReading, blind, bound} = input;
+  const {groups, marked, choice, hint, tokenReading, blind, bound, oneKanji} = input;
   const has = (reading: string | null) => reading === null ? undefined : groups.find(g => g.readings.includes(reading));
 
   if (marked !== null) {
@@ -149,14 +151,20 @@ export function resolveReadings(input: ResolverInput): LookupReadings {
     [pick, source, level] = [hint.reading, hint.source, 'likely'];
   } else if (tokenReading !== null && has(tokenReading) !== undefined) {
     // A blind reading is no evidence, so a group far more frequent than the rest goes first. Without one the
-    // tokenizer's group stays first, since JMdict's common flag says nothing about which reading a sentence wants, as
-    // 堪える read こらえる shows. A bound occurrence keeps the tokenizer's reading, since 二本 read ぽん or 山 read さん
-    // as a suffix is the reading frequency ranks low
+    // tokenizer's group stays first, since for a word with okurigana or several kanji JMdict's common flag says nothing
+    // about which reading a sentence wants, as 堪える read こらえる shows. A lone kanji gives the tokenizer nothing to
+    // read it by, so there a rare group gives way to the first common one, as 塵 read ごみ gives way to ちり. A bound
+    // occurrence keeps the tokenizer's reading, since 二本 read ぽん or 山 read さん as a suffix is the reading
+    // frequency ranks low
     const tokenGroup = has(tokenReading)!;
     const frequent = blind && !bound ? frequencyPick(groups) : null;
+    const common = groups.find(g => g.common);
     if (frequent !== null && frequent !== tokenGroup) {
       [pick, source, level] = [frequent.readings[0], 'dictionary', 'guess'];
       first = frequent;
+    } else if (frequent === null && blind && !bound && oneKanji && common !== undefined && !tokenGroup.common) {
+      [pick, source, level] = [common.readings[0], 'dictionary', 'guess'];
+      first = common;
     } else {
       [pick, source, level] = [tokenReading, 'tokenizer', blind ? 'guess' : 'likely'];
     }
@@ -207,16 +215,35 @@ export const SUFFIX_POS = '接尾辞';
 /** The characters a counter follows, besides the digits */
 const NUMERAL_KANJI = '〇一二三四五六七八九十百千万億兆数何幾';
 
-/** The tokenizer's part of speech for a verb. A verb right after another is bound to it, as 得る is in あり得る */
+/**
+ * The tokenizer's part of speech for a verb. A verb right after another is bound to it when its reading's group is
+ * common, as 得る read うる is in あり得る
+ */
 export const VERB_POS = '動詞';
 
 /**
  * True when the word is a suffix, the character before the occurrence at `s` is a numeral, or the word and the word
- * before it, whose part of speech is `beforePos`, are both verbs, as the server's IsBound
+ * before it, whose part of speech is `beforePos`, are both verbs and `common`, from holdsCommon, holds, as the server's
+ * IsBound. A rare reading after a verb is the tokenizer's cost and no sign of a compound, so it stays free
  */
-export function isBound(text: string, s: number, pos: string, beforePos: string | null = null): boolean {
+export function isBound(text: string, s: number, pos: string, beforePos: string | null = null,
+                        common = false): boolean {
   return pos === SUFFIX_POS || (s > 0 && s <= text.length && isNumeral(text[s - 1]))
-    || (pos === VERB_POS && beforePos === VERB_POS);
+    || (pos === VERB_POS && beforePos === VERB_POS && common);
+}
+
+/** True when the first group holding `reading` is common, and false when none holds it, as the server's HoldsCommon */
+export function holdsCommon(groups: readonly ReadingGroup[], reading: string | null): boolean {
+  return reading !== null && (groups.find(g => g.readings.includes(reading))?.common ?? false);
+}
+
+/**
+ * True when `lemma` is one kanji and nothing else, such as 塵, and false for a word with okurigana or several
+ * characters, such as 堪える or 河岸, as the server's IsOneKanji
+ */
+export function isOneKanji(lemma: string): boolean {
+  const chars = Array.from(lemma);
+  return chars.length === 1 && isKanji(chars[0].codePointAt(0) ?? 0);
 }
 
 /** True for an ASCII or full-width digit, or a kanji that a counter follows, such as 二, 百 or 何 */
