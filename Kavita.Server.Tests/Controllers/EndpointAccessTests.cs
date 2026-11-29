@@ -86,6 +86,7 @@ public class EndpointAccessTests
         ["DeviceController.SendToDevice(SendToEmailDeviceDto):SendToEmailDeviceDto.ChapterIds"] = "DeviceService.SendTo HasAccessToAllChapters",
         ["DictionaryController.Lookup(DictionaryLookupRequestDto):DictionaryLookupRequestDto.ChapterId"] = "HasAccessToChapter in body",
         ["DictionaryController.SaveReadingChoice(ReadingChoiceDto):ReadingChoiceDto.SeriesId"] = "HasAccessToSeries in body",
+        ["DictionaryController.CreateReport(WordReportRequestDto):WordReportRequestDto.ChapterId"] = "HasAccessToChapter in body",
         ["DownloadController.GetBulkReadingListSize(BulkReadingListSizeRequest):BulkReadingListSizeRequest.ReadingListIds"] = "Repo GetFilesizesAsync is scoped by userId",
         ["DownloadController.GetBulkSeriesSize(BulkSeriesSizeRequest):BulkSeriesSizeRequest.SeriesIds"] = "Repo GetFilesizesAsync filters by user libraries and age",
         ["DownloadController.GetBulkVolumeSize(BulkVolumeSizeRequest):BulkVolumeSizeRequest.VolumeIds"] = "Repo GetFilesizesAsync filters by user libraries and age",

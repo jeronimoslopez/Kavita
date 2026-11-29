@@ -42,6 +42,35 @@ public interface IDictionaryService
     /// </summary>
     Task ClearReadingChoiceAsync(int userId, int seriesId, long wordId, CancellationToken ct = default);
     /// <summary>
+    /// <c>POST reports</c>. Looks the spot up the way <see cref="LookupAsync"/> does and stores the report with the
+    /// block's text, the token and the answer the lookup gives now. Throws a KavitaException, which the controller
+    /// answers with 400, for a kind that isn't one of <see cref="WordReportKind"/>'s, a note that's too long, a negative
+    /// shown, or an expected reading that isn't a reading of one of the word's groups
+    /// </summary>
+    /// <param name="reporter">The user's name, stored on the report</param>
+    /// <returns>The stored report, or null when the lookup finds nothing there</returns>
+    Task<WordReportDto?> CreateReportAsync(int userId, string reporter, WordReportRequestDto request,
+        CancellationToken ct = default);
+    /// <summary>
+    /// <c>GET reports</c>, newest first. Throws a KavitaException for a status that isn't one of
+    /// <see cref="WordReportStatus"/>'s
+    /// </summary>
+    /// <param name="userId">Only this user's reports, or null for everyone's</param>
+    /// <param name="status">Only reports in this status, or null or empty for all</param>
+    Task<IList<WordReportDto>> GetReportsAsync(int? userId, string? status, CancellationToken ct = default);
+    /// <summary>
+    /// <c>PATCH reports/{id}</c>. Sets the status and the resolution. Throws a KavitaException for an unknown status or
+    /// a resolution field over 2000 characters
+    /// </summary>
+    /// <returns>The updated report, or null when there's none with that id</returns>
+    Task<WordReportDto?> UpdateReportAsync(long id, WordReportUpdateDto update, CancellationToken ct = default);
+    /// <summary>
+    /// <c>DELETE reports/{id}</c>. Withdraws a report. Throws a KavitaException when it isn't open
+    /// </summary>
+    /// <param name="isAdmin">An admin can withdraw anyone's report, and anyone else only their own</param>
+    /// <returns>False when there's no report with that id the user can withdraw</returns>
+    Task<bool> DeleteReportAsync(int userId, bool isAdmin, long id, CancellationToken ct = default);
+    /// <summary>
     /// <c>POST chapter/prioritize</c>, called when a chapter opens. Queues tokenization for it and the next chapter. It
     /// raises their pending analysis to the same priorities, and when <c>DictionaryAnalysisOnOpen</c> is on it also
     /// requests their analysis

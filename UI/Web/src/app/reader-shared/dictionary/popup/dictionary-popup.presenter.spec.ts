@@ -32,8 +32,8 @@ describe('DictionaryPopupPresenter', () => {
     presenter = TestBed.inject(DictionaryPopupPresenter);
     reasons = [];
     handlers = {
-      part: vi.fn(), phrase: vi.fn(), group: vi.fn(), chooseReading: vi.fn(), clearReading: vi.fn(), back: vi.fn(),
-      closed: reason => reasons.push(reason),
+      part: vi.fn(), phrase: vi.fn(), group: vi.fn(), chooseReading: vi.fn(), clearReading: vi.fn(), report: vi.fn(),
+      openReports: vi.fn(), back: vi.fn(), closed: reason => reasons.push(reason),
     };
     word = document.createElement('p');
     word.textContent = '辛い';
@@ -133,6 +133,28 @@ describe('DictionaryPopupPresenter', () => {
     TestBed.tick();
     popup()?.querySelector<HTMLElement>('[data-testid="popup-use-reading"]')?.click();
     expect(handlers.chooseReading).toHaveBeenCalledWith('しばたたく');
+  });
+
+  it('passes a sent report and the link to the reports on', () => {
+    open();
+    const state: DictionaryPopupView['state'] = {kind: 'result', result: {
+      word: {id: 1, surface: '瞬く', lemma: '瞬く', pos: '動詞', isProper: false, occurrenceReading: null, reading: 'またたく', readings: [], jlpt: null},
+      senses: [], analysis: null, parts: [],
+    }};
+    presenter.render({...VIEW, state, report: 'ready'});
+    TestBed.tick();
+    popup()?.querySelector<HTMLElement>('[data-testid="popup-report"]')?.click();
+    TestBed.tick();
+    popup()?.querySelector<HTMLElement>('[data-testid="popup-report-kind"][data-kind="definition"]')?.click();
+    TestBed.tick();
+    popup()?.querySelector<HTMLElement>('[data-testid="popup-report-send"]')?.click();
+    expect(handlers.report).toHaveBeenCalledWith({kind: 'definition', note: null, expected: null, shown: 0});
+    expect(reasons).toEqual([]);
+
+    presenter.render({...VIEW, state, report: 'sent'});
+    TestBed.tick();
+    popup()?.querySelector<HTMLElement>('[data-testid="popup-report-list"]')?.click();
+    expect(handlers.openReports).toHaveBeenCalledTimes(1);
   });
 
   it('closes on Close and passes part chips and Back on', () => {

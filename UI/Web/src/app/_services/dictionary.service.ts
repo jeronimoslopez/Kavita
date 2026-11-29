@@ -6,6 +6,9 @@ import {
   DictionaryLookupResult,
   EpubPageTokens,
   ReadingChoiceRequest,
+  WordReport,
+  WordReportRequest,
+  WordReportStatus,
 } from '../_models/dictionary/dictionary';
 
 @Injectable({
@@ -36,6 +39,22 @@ export class DictionaryService {
 
   clearReadingChoice(seriesId: number, wordId: number) {
     return this.httpClient.delete(this.baseUrl + `dictionary/reading-choice?seriesId=${seriesId}&wordId=${wordId}`);
+  }
+
+  /** Reports a problem with what the popup showed at a spot. The server stores its own lookup of the spot with it */
+  createReport(request: WordReportRequest) {
+    return this.httpClient.post<WordReport>(this.baseUrl + 'dictionary/reports', request);
+  }
+
+  /** The user's own reports, or everyone's for an admin, newest first */
+  getReports(status: WordReportStatus | null = null) {
+    const query = status === null ? '' : `?status=${status}`;
+    return this.httpClient.get<WordReport[]>(this.baseUrl + 'dictionary/reports' + query);
+  }
+
+  /** Withdraws an open report */
+  withdrawReport(id: number) {
+    return this.httpClient.delete(this.baseUrl + `dictionary/reports/${id}`);
   }
 
   /** Call when a chapter opens, so it and the next chapter are tokenized first */

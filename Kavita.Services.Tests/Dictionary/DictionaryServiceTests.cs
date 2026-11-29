@@ -15,6 +15,7 @@ using Kavita.Models.Entities;
 using Kavita.Models.Entities.Enums;
 using Kavita.Services.Builders;
 using Kavita.Services.Dictionary;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
@@ -38,6 +39,13 @@ public class DictionaryServiceTests : AbstractDbTest
         _store.GetReadingChoicesAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<IReadOnlyCollection<long>>(),
             Arg.Any<CancellationToken>()).Returns(new Dictionary<long, string>());
         _store.GetBookWordsAsync(Arg.Any<IReadOnlyCollection<int>>(), Arg.Any<CancellationToken>()).Returns([]);
+        // A report comes back as stored with id 1 unless a test sends it to a real store
+        _store.AddReportAsync(Arg.Any<NewWordReport>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            var r = call.Arg<NewWordReport>();
+            return new WordReportDto(1, WordReportDto.KavitaApp, DateTime.UtcNow, r.Reporter, r.Kind, r.Note, r.Expected,
+                WordReportStatus.Open, null, r.Where, r.Text, r.Token, r.Answer, r.Shown, r.Versions);
+        });
     }
     private readonly ITokenizeService _tokenizeService = Substitute.For<ITokenizeService>();
     private readonly ITokenizeWorkerSignal _workerSignal = Substitute.For<ITokenizeWorkerSignal>();
@@ -1117,6 +1125,198 @@ public class DictionaryServiceTests : AbstractDbTest
         await book.Service.ClearReadingChoiceAsync(UserId, book.Series.Id, Blink.Id);
 
         await _store.Received(1).ClearReadingChoiceAsync(UserId, book.Series.Id, Blink.Id, Arg.Any<CancellationToken>());
+    }
+
+    #endregion
+
+    #region Reports
+
+    private sealed class FixedTime : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(2026, 11, 29, 8, 30, 0, TimeSpan.Zero);
+    }
+
+    /// <summary>
+    /// Sends the store's report calls to a real reading.db in a temp folder, so a test reads back what was stored
+    /// </summary>
+    private string GivenRealReportStore()
+    {
+        var directory = Path.Join(Path.GetTempPath(), "kavita-reading-tests", Guid.NewGuid().ToString("N"));
+        var real = new ReadingStore(new ReadingDatabase(Path.Join(directory, "reading.db")), new FixedTime());
+        _store.AddReportAsync(Arg.Any<NewWordReport>(), Arg.Any<CancellationToken>())
+            .Returns(call => real.AddReportAsync(call.Arg<NewWordReport>()));
+        _store.GetReportsAsync(Arg.Any<int?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns(call => real.GetReportsAsync(call.ArgAt<int?>(0), call.ArgAt<string?>(1)));
+        return directory;
+    }
+
+    private static WordReportRequestDto ReportAt(Book book, int block, int s, int? sub = null,
+        string kind = WordReportKind.Reading, string? note = null, string? expected = null, int shown = 0) =>
+        new(book.First.Id, 2, block, s, sub, kind, note, expected, shown);
+
+    private NewWordReport SentReport() =>
+        (NewWordReport) _store.ReceivedCalls().Single(c => c.GetMethodInfo().Name == nameof(IReadingStore.AddReportAsync))
+            .GetArguments()[0]!;
+
+    [Fact]
+    public async Task CreateReport_StoresTheBlocksTextTheTokenAndTheAnswerTheLookupGives()
+    {
+        var book = await Setup();
+        GivenParityPage(book.FirstFile, 2);
+        var directory = GivenRealReportStore();
+        try
+        {
+            var report = await book.Service.CreateReportAsync(UserId, "jeronimo",
+                ReportAt(book, 5, 2, note: "  This reads まばたく here  ", expected: " まばたく ", shown: 1));
+
+            var json = JsonSerializer.Serialize(report, Web);
+            Assert.Equal($$"""
+                {"id":1,"app":"kavita","createdAt":"2026-11-29T08:30:00Z","reporter":"jeronimo","kind":"reading","note":"This reads まばたく here","expected":"まばたく","status":"open","resolution":null,"where":{"seriesId":{{book.Series.Id}},"chapterId":{{book.First.Id}},"page":2,"block":5,"s":2,"sub":null},"text":{"text":"星が瞬く","s":2,"e":4},"token":{"surface":"瞬く","lemma":"瞬く","pos":"動詞","reading":"しばたたく","blind":true,"marked":false},"answer":{"groups":[{"readings":["またたく","まばたく"],"common":true,"rank":8110,"gloss":"to twinkle"},{"readings":["しばたたく","しばたく"],"common":false,"rank":80172,"gloss":"to blink"},{"readings":["めたたく","めばたく"],"common":false,"rank":null,"gloss":"to wink"}],"pick":"またたく","source":"dictionary","level":"guess"},"shown":1,"versions":"sidecar=2"}
+                """, json);
+            Assert.Equal(json, JsonSerializer.Serialize((await _store.GetReportsAsync(UserId, null))[0], Web));
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
+    public async Task CreateReport_OfAMarkedTokenOrAPartRecordsWhatTheResolverSaw()
+    {
+        var book = await Setup();
+        GivenParityPage(book.FirstFile, 2);
+
+        await book.Service.CreateReportAsync(UserId, "jeronimo", ReportAt(book, 8, 3, kind: WordReportKind.Order));
+        var marked = SentReport();
+        _store.ClearReceivedCalls();
+        await book.Service.CreateReportAsync(UserId, "jeronimo", ReportAt(book, 10, 0, sub: 1, kind: WordReportKind.Split));
+        var part = SentReport();
+
+        Assert.Equal(new WordReportTokenDto("今日", "今日", "名詞", "きょう", false, true), marked.Token);
+        Assert.Equal((ReadingSource.Furigana, ReadingLevel.Certain, "こんにち"), (marked.Answer.Source, marked.Answer.Level, marked.Answer.Pick));
+        Assert.Equal(["こんにち"], Assert.Single(marked.Answer.Groups).Readings);
+
+        Assert.Equal(new WordReportWhereDto(book.Series.Id, book.First.Id, 2, 10, 0, 1), part.Where);
+        Assert.Equal(new WordReportTextDto("瞬き星", 2, 3), part.Text);
+        Assert.Equal(new WordReportTokenDto("星", "星", "名詞", "ぼし", false, false), part.Token);
+        Assert.Equal((UserId, "jeronimo", WordReportKind.Split, (string?) null, (string?) null),
+            (part.UserId, part.Reporter, part.Kind, part.Note, part.Expected));
+    }
+
+    [Theory]
+    [InlineData("typo", null, null, 0)] // not a kind
+    [InlineData("", null, null, 0)]
+    [InlineData(WordReportKind.Reading, null, "まじまじ", 0)] // not a reading of 瞬く
+    [InlineData(WordReportKind.Reading, null, "ほし", 0)] // a reading of 星, another word in the block
+    [InlineData(WordReportKind.Other, null, null, -1)]
+    [InlineData(WordReportKind.Other, 1001, null, 0)]
+    public async Task CreateReport_RefusesABadKindALongNoteANegativeShownOrAReadingNoGroupHas(string kind, int? noteLength,
+        string? expected, int shown)
+    {
+        var book = await Setup();
+        GivenParityPage(book.FirstFile, 2);
+        var note = noteLength == null ? null : new string('あ', noteLength.Value);
+
+        await Assert.ThrowsAsync<KavitaException>(() => book.Service.CreateReportAsync(UserId, "jeronimo",
+            ReportAt(book, 5, 2, kind: kind, note: note, expected: expected, shown: shown)));
+        await _store.DidNotReceiveWithAnyArgs().AddReportAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task CreateReport_TakesANoteOf1000CharactersOnceTrimmedAndStoresBlanksAsNull()
+    {
+        var book = await Setup();
+        GivenParityPage(book.FirstFile, 2);
+
+        await book.Service.CreateReportAsync(UserId, "jeronimo",
+            ReportAt(book, 5, 2, note: "  " + new string('あ', 1000) + "\n", expected: "またたく"));
+        var full = SentReport();
+        _store.ClearReceivedCalls();
+        await book.Service.CreateReportAsync(UserId, "jeronimo", ReportAt(book, 5, 2, note: "   ", expected: ""));
+        var blank = SentReport();
+
+        Assert.Equal(1000, full.Note!.Length);
+        Assert.Equal("またたく", full.Expected);
+        Assert.Equal(((string?) null, (string?) null), (blank.Note, blank.Expected));
+    }
+
+    [Theory]
+    [InlineData(0, 7, null)] // punctuation has no word
+    [InlineData(0, 1, null)] // no token starts there
+    [InlineData(99, 0, null)] // no such block
+    [InlineData(0, 3, 0)] // the token has no parts
+    public async Task CreateReport_IsNullWhereALookupFindsNothing(int block, int s, int? sub)
+    {
+        var book = await Setup();
+        GivenParityPage(book.FirstFile, 2);
+
+        Assert.Null(await book.Service.CreateReportAsync(UserId, "jeronimo", ReportAt(book, block, s, sub)));
+        Assert.Null(await book.Service.CreateReportAsync(UserId, "jeronimo",
+            ReportAt(book, 5, 2) with { Page = 3 }));
+        await _store.DidNotReceiveWithAnyArgs().AddReportAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task GetReports_PassesTheUserAndStatusAndRefusesAnUnknownStatus()
+    {
+        var book = await Setup();
+        _store.GetReportsAsync(Arg.Any<int?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns([]);
+
+        await book.Service.GetReportsAsync(UserId, WordReportStatus.Open);
+        await book.Service.GetReportsAsync(null, " ");
+
+        await _store.Received(1).GetReportsAsync(UserId, WordReportStatus.Open, Arg.Any<CancellationToken>());
+        await _store.Received(1).GetReportsAsync(null, null, Arg.Any<CancellationToken>());
+        await Assert.ThrowsAsync<KavitaException>(() => book.Service.GetReportsAsync(null, "closed"));
+    }
+
+    [Fact]
+    public async Task UpdateReport_TrimsTheResolutionAndRefusesAnUnknownStatusOrALongField()
+    {
+        var book = await Setup();
+
+        await book.Service.UpdateReportAsync(4, new WordReportUpdateDto(WordReportStatus.Fixed,
+            new WordReportResolutionInputDto(" Fixed in the resolver ", "", "sidecar=3")));
+
+        await _store.Received(1).UpdateReportAsync(4, WordReportStatus.Fixed,
+            new WordReportResolutionInputDto("Fixed in the resolver", null, "sidecar=3"), Arg.Any<CancellationToken>());
+        await Assert.ThrowsAsync<KavitaException>(() =>
+            book.Service.UpdateReportAsync(4, new WordReportUpdateDto("done", null)));
+        await Assert.ThrowsAsync<KavitaException>(() => book.Service.UpdateReportAsync(4,
+            new WordReportUpdateDto(WordReportStatus.Fixed, new WordReportResolutionInputDto(new string('x', 2001), null, null))));
+        await _store.ReceivedWithAnyArgs(1).UpdateReportAsync(default, default!, default, default);
+    }
+
+    private void GivenStoredReport(long id, int userId, string status)
+    {
+        var report = new WordReportDto(id, WordReportDto.KavitaApp, DateTime.UtcNow, "someone", WordReportKind.Reading,
+            null, null, status, null, new WordReportWhereDto(1, 1, 0, 0, 0, null), new WordReportTextDto("辛い", 0, 2),
+            new WordReportTokenDto("辛い", "辛い", "形容詞", null, false, false),
+            new WordReportAnswerDto([], null, ReadingSource.Dictionary, ReadingLevel.Certain), 0, "sidecar=1");
+        _store.GetReportAsync(id, Arg.Any<CancellationToken>()).Returns(new StoredWordReport(userId, report));
+        _store.DeleteOpenReportAsync(id, Arg.Any<CancellationToken>()).Returns(status == WordReportStatus.Open);
+    }
+
+    [Fact]
+    public async Task DeleteReport_WithdrawsTheUsersOwnOpenReportOrAnyAsAnAdmin()
+    {
+        var book = await Setup();
+        GivenStoredReport(1, UserId, WordReportStatus.Open);
+        GivenStoredReport(2, UserId + 1, WordReportStatus.Open);
+        GivenStoredReport(3, UserId, WordReportStatus.Fixed);
+
+        Assert.True(await book.Service.DeleteReportAsync(UserId, false, 1));
+        Assert.False(await book.Service.DeleteReportAsync(UserId, false, 2));
+        Assert.False(await book.Service.DeleteReportAsync(UserId, false, 99));
+        Assert.True(await book.Service.DeleteReportAsync(UserId, true, 2));
+        await Assert.ThrowsAsync<KavitaException>(() => book.Service.DeleteReportAsync(UserId, false, 3));
+        await Assert.ThrowsAsync<KavitaException>(() => book.Service.DeleteReportAsync(UserId, true, 3));
+
+        await _store.Received(1).DeleteOpenReportAsync(1, Arg.Any<CancellationToken>());
+        await _store.Received(1).DeleteOpenReportAsync(2, Arg.Any<CancellationToken>());
+        await _store.DidNotReceive().DeleteOpenReportAsync(3, Arg.Any<CancellationToken>());
     }
 
     #endregion

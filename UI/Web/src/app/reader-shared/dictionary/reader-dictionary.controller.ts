@@ -1,11 +1,14 @@
 import {DestroyRef, DOCUMENT, inject, Injectable, InjectionToken, Provider} from '@angular/core';
+import {Router} from '@angular/router';
 import {filter, Subscription} from 'rxjs';
 import {
   DictionaryLookupRequest,
   DictionaryLookupResult,
   DictionaryPagesEvent,
   EpubPageTokens,
+  WordReportInput,
 } from '../../_models/dictionary/dictionary';
+import {AccountService} from '../../_services/account.service';
 import {DictionaryService} from '../../_services/dictionary.service';
 import {EVENTS, MessageHubService} from '../../_services/message-hub.service';
 import {enclosingBlock, rangeForBlockOffsets, readBlockText} from './block-text';
@@ -14,7 +17,8 @@ import {clearOpenWord, markOpenWord} from './highlight';
 import {carriesSenses, localLookup} from './local-lookup';
 import {DictionaryPopupPresenter, PopupCloseReason} from './popup/dictionary-popup.presenter';
 import {installOpenWordStyle} from './popup/open-word-style';
-import {DictionaryPopupState} from './popup/popup-state';
+import {DictionaryPopupState, PopupReportState} from './popup/popup-state';
+import {reportSpotKey, ReportSpot} from './popup/report-form';
 
 export type WordLocator = (x: number, y: number, container: Element, page: EpubPageTokens) => EpubHit | null;
 
@@ -44,6 +48,9 @@ export interface ReaderDictionaryOptions {
   vertical: () => boolean;
 }
 
+/** The settings section that lists the user's word reports, a SettingsTabId */
+export const WORD_REPORTS_FRAGMENT = 'word-reports';
+
 /** One entry on the popup's stack. The first is the tapped word and each part or Part of chip pushes another */
 interface StackEntry {
   sub: number | null;
@@ -66,6 +73,8 @@ interface OpenWord {
   stack: StackEntry[];
   /** DictionaryAnalysisReady arrived for this page while the first lookup asked the server */
   analysisArrived: boolean;
+  /** A report sent from this popup, by the key of its spot */
+  report: {key: string, state: Extract<PopupReportState, 'sending' | 'sent' | 'failed'>} | null;
 }
 
 /** The pointer-down that closed the popup from outside, and the click it decided about */
@@ -95,6 +104,8 @@ export class ReaderDictionaryController {
   private readonly locate = inject(DICTIONARY_WORD_LOCATOR);
   private readonly highlighter = inject(DICTIONARY_HIGHLIGHTER);
   private readonly document = inject(DOCUMENT);
+  private readonly account = inject(AccountService);
+  private readonly router = inject(Router);
 
   private container: HTMLElement | null = null;
   private vertical: () => boolean = () => false;
@@ -113,6 +124,9 @@ export class ReaderDictionaryController {
   /** A reading choice was saved or cleared, so the open word looks up again once the page's data reloads */
   private choiceChanged = false;
   private readonly prioritized = new Set<number>();
+  /** Keys of the spots the user has an open report for, or null until the list arrives */
+  private reportedSpots: Set<string> | null = null;
+  private reportsLoading = false;
 
   private open: OpenWord | null = null;
   private lookups = new Subscription();
@@ -318,6 +332,7 @@ export class ReaderDictionaryController {
       hit, blockText, surface: blockText?.slice(hit.s, hit.e) ?? '', chapterId, page,
       stack: [{sub: null, phrase: null, range: hit.range, state: {kind: 'loading'}, group: null}],
       analysisArrived: false,
+      report: null,
     };
     this.open = open;
     this.highlighter.mark(hit.range);
@@ -327,11 +342,14 @@ export class ReaderDictionaryController {
       group: key => this.selectGroup(key),
       chooseReading: reading => this.saveChoice(reading),
       clearReading: () => this.saveChoice(null),
+      report: input => this.sendReport(input),
+      openReports: () => this.openReports(),
       back: () => this.back(),
       closed: reason => this.closedByPopup(reason),
     });
     // The presenter closes straight away when the word is already off screen
     if (this.open !== open) return;
+    this.loadReportedSpots();
     this.lookUp(open, open.stack[0]);
   }
 
@@ -386,6 +404,70 @@ export class ReaderDictionaryController {
       // The popup keeps showing the reading it had
       error: () => {},
     });
+  }
+
+  /**
+   * Sends a report about the entry on top, a token or a part. The request isn't cancelled when the popup closes, so a
+   * report sent just before is still kept
+   */
+  private sendReport(input: WordReportInput) {
+    const open = this.open;
+    if (open === null) return;
+    const entry = open.stack[open.stack.length - 1];
+    if (entry.phrase !== null || entry.state.kind !== 'result') return;
+    const spot = spotOf(open, entry);
+    const key = reportSpotKey(spot);
+    if (open.report?.key === key && open.report.state === 'sending') return;
+    open.report = {key, state: 'sending'};
+    this.render();
+    this.dictionary.createReport({...spot, ...input}).subscribe({
+      next: () => {
+        (this.reportedSpots ??= new Set()).add(key);
+        if (open.report?.key === key) open.report = {key, state: 'sent'};
+        if (this.open === open) this.render();
+      },
+      error: () => {
+        if (open.report?.key === key) open.report = {key, state: 'failed'};
+        if (this.open === open) this.render();
+      },
+    });
+  }
+
+  /**
+   * Asks once for the open reports, so a spot the user reported shows as reported. An admin's list holds everyone's,
+   * so only the user's own count
+   */
+  private loadReportedSpots() {
+    if (this.reportedSpots !== null || this.reportsLoading) return;
+    this.reportsLoading = true;
+    this.dictionary.getReports('open').subscribe({
+      next: reports => {
+        this.reportsLoading = false;
+        const me = this.account.currentUser()?.username;
+        const spots = this.reportedSpots ?? new Set<string>();
+        for (const report of reports) {
+          if (report.reporter === me) spots.add(reportSpotKey(report.where));
+        }
+        this.reportedSpots = spots;
+        this.render();
+      },
+      // Every spot offers the form until a later open asks again
+      error: () => {
+        this.reportsLoading = false;
+      },
+    });
+  }
+
+  private openReports() {
+    this.hidePopup();
+    void this.router.navigate(['/settings'], {fragment: WORD_REPORTS_FRAGMENT});
+  }
+
+  private reportStateOf(open: OpenWord, entry: StackEntry): PopupReportState | null {
+    if (entry.phrase !== null || entry.state.kind !== 'result') return null;
+    const key = reportSpotKey(spotOf(open, entry));
+    if (open.report?.key === key) return open.report.state;
+    return this.reportedSpots?.has(key) ? 'reported' : 'ready';
   }
 
   private push(open: OpenWord, entry: StackEntry) {
@@ -509,6 +591,7 @@ export class ReaderDictionaryController {
       openPhrase: top.phrase,
       openGroup: top.group,
       canChoose: top === open.stack[0] && this.tokens?.seriesId !== undefined,
+      report: this.reportStateOf(open, top),
     });
   }
 
@@ -523,6 +606,11 @@ export class ReaderDictionaryController {
     this.lookups = new Subscription();
     this.highlighter.clear();
   }
+}
+
+/** The spot a report about the entry names, the open word's token and the entry's part */
+function spotOf(open: OpenWord, entry: StackEntry): ReportSpot {
+  return {chapterId: open.chapterId, page: open.page, block: open.hit.blockIndex, s: open.hit.s, sub: entry.sub};
 }
 
 /** The block's text, which leaves out ruby readings that the hit range's own text includes */

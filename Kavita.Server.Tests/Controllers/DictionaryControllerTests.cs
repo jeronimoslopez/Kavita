@@ -26,6 +26,7 @@ public class DictionaryControllerTests
     {
         var userContext = Substitute.For<IUserContext>();
         userContext.GetUserIdOrThrow().Returns(UserId);
+        userContext.GetUsername().Returns("reader");
         var services = new ServiceCollection().AddSingleton(userContext).BuildServiceProvider();
 
         var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, UserId.ToString()) };
@@ -238,6 +239,133 @@ public class DictionaryControllerTests
         var result = await CreateController(isAdmin: true).StoreAnalysis(new AnalysisStoreRequestDto());
 
         Assert.Equal("generator is required", Assert.IsType<BadRequestObjectResult>(result.Result).Value);
+    }
+
+    private static readonly WordReportRequestDto ReportRequest = new(3, 1, 2, 4, null, WordReportKind.Reading, null, "またたく", 0);
+
+    private static WordReportDto Report(long id) => new(id, WordReportDto.KavitaApp, DateTime.UtcNow, "reader",
+        WordReportKind.Reading, null, null, WordReportStatus.Open, null, new WordReportWhereDto(5, 3, 1, 2, 4, null),
+        new WordReportTextDto("星が瞬く", 2, 4), new WordReportTokenDto("瞬く", "瞬く", "動詞", null, false, false),
+        new WordReportAnswerDto([], null, ReadingSource.Dictionary, ReadingLevel.Certain), 0, "sidecar=1");
+
+    [Fact]
+    public void UpdateReport_IsAdminOnly_AndTheOtherReportEndpointsAreNot()
+    {
+        var update = typeof(DictionaryController).GetMethod(nameof(DictionaryController.UpdateReport))!;
+        Assert.Contains(update.GetCustomAttributes<AuthorizeAttribute>(), a => a.Policy == PolicyGroups.AdminPolicy);
+        Assert.NotNull(update.GetCustomAttribute<HttpPatchAttribute>());
+
+        foreach (var action in new[] { nameof(DictionaryController.CreateReport), nameof(DictionaryController.GetReports),
+                     nameof(DictionaryController.DeleteReport) })
+        {
+            Assert.Empty(typeof(DictionaryController).GetMethod(action)!.GetCustomAttributes<AuthorizeAttribute>());
+        }
+    }
+
+    [Fact]
+    public async Task CreateReport_IsNotFoundWithoutChapterAccess_AndNeverReachesTheService()
+    {
+        _unitOfWork.UserRepository.HasAccessToChapter(UserId, 3, Arg.Any<CancellationToken>()).Returns(false);
+
+        var result = await CreateController().CreateReport(ReportRequest);
+
+        Assert.IsType<NotFoundResult>(result.Result);
+        await _service.DidNotReceiveWithAnyArgs().CreateReportAsync(default, default!, default!, default);
+    }
+
+    [Fact]
+    public async Task CreateReport_StoresUnderTheUsersNameAndAnswersBadRequestOrNotFound()
+    {
+        _unitOfWork.UserRepository.HasAccessToChapter(UserId, 3, Arg.Any<CancellationToken>()).Returns(true);
+        var stored = Report(1);
+        _service.CreateReportAsync(UserId, "reader", ReportRequest, Arg.Any<CancellationToken>()).Returns(stored);
+        var badKind = ReportRequest with { Kind = "typo" };
+        _service.CreateReportAsync(UserId, "reader", badKind, Arg.Any<CancellationToken>())
+            .Returns<WordReportDto?>(_ => throw new KavitaException("kind must be one of reading, split, definition, order, other"));
+        var nothingThere = ReportRequest with { S = 99 };
+        _service.CreateReportAsync(UserId, "reader", nothingThere, Arg.Any<CancellationToken>()).Returns((WordReportDto?) null);
+
+        Assert.Same(stored, Assert.IsType<OkObjectResult>((await CreateController().CreateReport(ReportRequest)).Result).Value);
+        Assert.IsType<BadRequestObjectResult>((await CreateController().CreateReport(badKind)).Result);
+        Assert.IsType<NotFoundResult>((await CreateController().CreateReport(nothingThere)).Result);
+    }
+
+    [Fact]
+    public async Task GetReports_GivesAUserTheirOwnAndAnAdminEveryones()
+    {
+        _service.GetReportsAsync(Arg.Any<int?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns([Report(1)]);
+
+        Assert.IsType<OkObjectResult>((await CreateController().GetReports(WordReportStatus.Open)).Result);
+        Assert.IsType<OkObjectResult>((await CreateController(isAdmin: true).GetReports()).Result);
+
+        await _service.Received(1).GetReportsAsync(UserId, WordReportStatus.Open, Arg.Any<CancellationToken>());
+        await _service.Received(1).GetReportsAsync(null, null, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task UpdateReport_AnswersTheReportOrNotFoundOrBadRequest()
+    {
+        var update = new WordReportUpdateDto(WordReportStatus.Fixed, new WordReportResolutionInputDto("Fixed", "abc", "2"));
+        var stored = Report(4);
+        _service.UpdateReportAsync(4, update, Arg.Any<CancellationToken>()).Returns(stored);
+        _service.UpdateReportAsync(5, update, Arg.Any<CancellationToken>()).Returns((WordReportDto?) null);
+        var bad = update with { Status = "done" };
+        _service.UpdateReportAsync(4, bad, Arg.Any<CancellationToken>())
+            .Returns<WordReportDto?>(_ => throw new KavitaException("status must be one of open, proposed, fixed, wontfix"));
+
+        Assert.Same(stored, Assert.IsType<OkObjectResult>((await CreateController(isAdmin: true).UpdateReport(4, update)).Result).Value);
+        Assert.IsType<NotFoundResult>((await CreateController(isAdmin: true).UpdateReport(5, update)).Result);
+        Assert.IsType<BadRequestObjectResult>((await CreateController(isAdmin: true).UpdateReport(4, bad)).Result);
+    }
+
+    [Fact]
+    public async Task DeleteReport_TellsTheServiceWhetherTheUserIsAnAdmin()
+    {
+        _service.DeleteReportAsync(UserId, false, 1, Arg.Any<CancellationToken>()).Returns(true);
+        _service.DeleteReportAsync(UserId, false, 2, Arg.Any<CancellationToken>()).Returns(false);
+        _service.DeleteReportAsync(UserId, true, 2, Arg.Any<CancellationToken>()).Returns(true);
+        _service.DeleteReportAsync(UserId, false, 3, Arg.Any<CancellationToken>())
+            .Returns<bool>(_ => throw new KavitaException("Only an open report can be withdrawn"));
+
+        Assert.IsType<OkResult>(await CreateController().DeleteReport(1));
+        Assert.IsType<NotFoundResult>(await CreateController().DeleteReport(2));
+        Assert.IsType<OkResult>(await CreateController(isAdmin: true).DeleteReport(2));
+        Assert.IsType<BadRequestObjectResult>(await CreateController().DeleteReport(3));
+    }
+
+    [Fact]
+    public async Task Reports_AreUnavailableWhileTheStoreIsUpgraded()
+    {
+        _service.CreateReportAsync(Arg.Any<int>(), Arg.Any<string>(), Arg.Any<WordReportRequestDto>(), Arg.Any<CancellationToken>())
+            .Returns<WordReportDto?>(_ => throw new ReadingStoreNotReadyException());
+        _service.GetReportsAsync(Arg.Any<int?>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns<IList<WordReportDto>>(_ => throw new ReadingStoreNotReadyException());
+        _service.UpdateReportAsync(Arg.Any<long>(), Arg.Any<WordReportUpdateDto>(), Arg.Any<CancellationToken>())
+            .Returns<WordReportDto?>(_ => throw new ReadingStoreNotReadyException());
+        _service.DeleteReportAsync(Arg.Any<int>(), Arg.Any<bool>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
+            .Returns<bool>(_ => throw new ReadingStoreNotReadyException());
+
+        var admin = CreateController(isAdmin: true);
+        Assert.Equal(StatusCodes.Status503ServiceUnavailable,
+            Assert.IsType<ObjectResult>((await admin.CreateReport(ReportRequest)).Result).StatusCode);
+        Assert.Equal(StatusCodes.Status503ServiceUnavailable, Assert.IsType<ObjectResult>((await admin.GetReports()).Result).StatusCode);
+        Assert.Equal(StatusCodes.Status503ServiceUnavailable,
+            Assert.IsType<ObjectResult>((await admin.UpdateReport(1, new WordReportUpdateDto(WordReportStatus.Fixed, null))).Result).StatusCode);
+        Assert.Equal(StatusCodes.Status503ServiceUnavailable, Assert.IsType<ObjectResult>(await admin.DeleteReport(1)).StatusCode);
+    }
+
+    [Fact]
+    public void ReportBodies_ReadInCamelCase()
+    {
+        var request = System.Text.Json.JsonSerializer.Deserialize<WordReportRequestDto>("""
+            {"chapterId": 3, "page": 1, "block": 2, "s": 4, "sub": null, "kind": "reading", "note": null, "expected": "またたく", "shown": 0}
+            """, Web);
+        var update = System.Text.Json.JsonSerializer.Deserialize<WordReportUpdateDto>("""
+            {"status": "fixed", "resolution": {"note": "Fixed", "ref": "abc", "version": "2"}}
+            """, Web);
+
+        Assert.Equal(ReportRequest, request);
+        Assert.Equal(new WordReportUpdateDto(WordReportStatus.Fixed, new WordReportResolutionInputDto("Fixed", "abc", "2")), update);
     }
 
     [Fact]

@@ -2079,6 +2079,113 @@ public class ReadingStoreTests : IDisposable
 
     #endregion
 
+    #region Reports
+
+    private static NewWordReport NewReport(int userId, string kind = WordReportKind.Reading, int block = 0,
+        string? expected = "からい") =>
+        new(userId, $"user{userId}", kind, "読みが違う", expected, new WordReportWhereDto(10, 20, 3, block, 2, null),
+            new WordReportTextDto("とても辛い。", 3, 5), new WordReportTokenDto("辛い", "辛い", "形容詞", "つらい", true, false),
+            new WordReportAnswerDto([new WordReportGroupDto(["つらい"], true, 900, "painful"),
+                new WordReportGroupDto(["からい"], true, 1200, "spicy")], "つらい", ReadingSource.Tokenizer, ReadingLevel.Guess),
+            0, "sidecar=1;text=2");
+
+    private static string Json(object value) => JsonSerializer.Serialize(value, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+
+    [Fact]
+    public async Task Reports_AreStoredOpenAndListedNewestFirstByUserAndStatus()
+    {
+        var first = await _store.AddReportAsync(NewReport(1));
+        _time.Advance();
+        var second = await _store.AddReportAsync(NewReport(2, WordReportKind.Split));
+        _time.Advance();
+        var third = await _store.AddReportAsync(NewReport(1, WordReportKind.Order, expected: null));
+        await _store.UpdateReportAsync(first.Id, WordReportStatus.Fixed, null);
+
+        Assert.Equal(WordReportStatus.Open, third.Status);
+        Assert.Equal(DateTimeKind.Utc, third.CreatedAt.Kind);
+        Assert.Equal(_time.Now.UtcDateTime, third.CreatedAt);
+        Assert.Equal([third.Id, second.Id, first.Id], (await _store.GetReportsAsync(null, null)).Select(r => r.Id));
+        Assert.Equal([third.Id, first.Id], (await _store.GetReportsAsync(1, null)).Select(r => r.Id));
+        Assert.Equal([third.Id], (await _store.GetReportsAsync(1, WordReportStatus.Open)).Select(r => r.Id));
+        Assert.Equal([third.Id, second.Id], (await _store.GetReportsAsync(null, WordReportStatus.Open)).Select(r => r.Id));
+        Assert.Empty(await _store.GetReportsAsync(3, null));
+
+        var stored = (await _store.GetReportAsync(second.Id))!;
+        Assert.Equal(2, stored.UserId);
+        Assert.Equal(Json(second), Json(stored.Report));
+        Assert.Null(await _store.GetReportAsync(999));
+    }
+
+    [Fact]
+    public async Task Reports_KeepTheirSnapshotAsJsonWithKanaWrittenAsIs()
+    {
+        var report = await _store.AddReportAsync(NewReport(1));
+
+        Assert.Equal("""{"text":"とても辛い。","s":3,"e":5}""", await TextAsync($"SELECT text FROM report WHERE id = {report.Id}"));
+        Assert.Equal("""{"surface":"辛い","lemma":"辛い","pos":"形容詞","reading":"つらい","blind":true,"marked":false}""",
+            await TextAsync($"SELECT token FROM report WHERE id = {report.Id}"));
+        Assert.Equal(Json(NewReport(1).Answer), Json(report.Answer));
+        Assert.Equal(new WordReportWhereDto(10, 20, 3, 0, 2, null), report.Where);
+    }
+
+    [Fact]
+    public async Task Reports_UpdateSetsTheStatusAndAResolutionAtTheCurrentTimeOrClearsIt()
+    {
+        var report = await _store.AddReportAsync(NewReport(1));
+        _time.Advance();
+
+        var fixedReport = await _store.UpdateReportAsync(report.Id, WordReportStatus.Fixed,
+            new WordReportResolutionInputDto("Blind tokens now prefer the common group", "abc123", "sidecar=2"));
+
+        Assert.Equal(WordReportStatus.Fixed, fixedReport!.Status);
+        Assert.Equal(new WordReportResolutionDto("Blind tokens now prefer the common group", "abc123", "sidecar=2",
+            _time.Now.UtcDateTime), fixedReport.Resolution);
+        Assert.Equal(Json(fixedReport), Json((await _store.GetReportAsync(report.Id))!.Report));
+
+        var reopened = await _store.UpdateReportAsync(report.Id, WordReportStatus.Open, null);
+        Assert.Null(reopened!.Resolution);
+        Assert.Null(await _store.UpdateReportAsync(999, WordReportStatus.Fixed, null));
+    }
+
+    [Fact]
+    public async Task Reports_DeleteOnlyAnOpenOne()
+    {
+        var open = await _store.AddReportAsync(NewReport(1));
+        var done = await _store.AddReportAsync(NewReport(1));
+        await _store.UpdateReportAsync(done.Id, WordReportStatus.WontFix, null);
+
+        Assert.True(await _store.DeleteOpenReportAsync(open.Id));
+        Assert.False(await _store.DeleteOpenReportAsync(open.Id));
+        Assert.False(await _store.DeleteOpenReportAsync(done.Id));
+        Assert.Equal([done.Id], (await _store.GetReportsAsync(null, null)).Select(r => r.Id));
+    }
+
+    /// <summary>
+    /// A report is user data like a reading choice. Tokenizing the file again, a tokenizer version change that sends
+    /// every page to refresh, a changed file and a removed file all leave it as it was
+    /// </summary>
+    [Fact]
+    public async Task Reports_OutliveATokenizeAgainARefreshAndTheFilesRemoval()
+    {
+        var (hot, _, _) = await SeedWordsAsync();
+        var unitId = await TokenizedPageAsync(1, [new AnalysisSpan(0, 0, 1, hot)]);
+        var report = await _store.AddReportAsync(NewReport(1));
+        var before = Json(await _store.GetReportsAsync(null, null));
+
+        Assert.True(await _store.RefreshAllUnitsAsync("sidecar=2") > 0);
+        var refresh = await NextAsync();
+        Assert.True(await _store.SaveTokenizedUnitAsync(refresh.Id, Stamp, "sidecar=2", [Block(0, "changed")]));
+        await _store.SeedFileAsync(1, 1, NewStamp, ReadingPriority.WholeBook);
+        Assert.True(await SaveAsync(unitId, NewStamp, [Block(0, "changed again")], []));
+        await _store.DeleteFilesAsync([1]);
+
+        Assert.Null(await _store.GetUnitAsync(1, 0));
+        Assert.Equal(before, Json(await _store.GetReportsAsync(null, null)));
+        Assert.Equal(report.Id, (await _store.GetReportAsync(report.Id))!.Report.Id);
+    }
+
+    #endregion
+
     #region Counts
 
     [Fact]

@@ -1,0 +1,76 @@
+<ng-container *transloco="let t; prefix:'word-reports'">
+  <p>{{ isAdmin() ? t('admin-description') : t('description') }}</p>
+
+  @if (loading()) {
+    <p class="text-muted" data-testid="reports-loading">{{ t('loading') }}</p>
+  } @else if (loadFailed()) {
+    <div class="alert alert-danger" role="alert" data-testid="reports-failed">
+      <p class="mb-2">{{ t('load-failed') }}</p>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="load()">{{ t('retry') }}</button>
+    </div>
+  } @else if (rows().length === 0) {
+    <p class="text-muted" data-testid="reports-empty">{{ t('empty') }}</p>
+  } @else {
+    <ul class="wr-list" [attr.aria-label]="t('list-label')">
+      @for (row of rows(); track row.report.id) {
+        @let r = row.report;
+        <li class="wr-item" data-testid="report" [attr.data-status]="r.status">
+          <div class="wr-head">
+            <span class="wr-status" [attr.data-status]="r.status" data-testid="report-status">{{ t('status-' + r.status) }}</span>
+            <span class="wr-kind" data-testid="report-kind">{{ t('kind-' + r.kind) }}</span>
+            <time class="wr-date text-muted" [attr.datetime]="r.createdAt">{{ r.createdAt | date: 'medium' }}</time>
+            @if (isAdmin()) {
+              <span class="wr-reporter text-muted" data-testid="report-reporter">{{ t('reporter', {name: r.reporter}) }}</span>
+            }
+          </div>
+
+          <p class="wr-sentence" lang="ja" data-testid="report-sentence">
+            @if (row.sentence.clippedStart) {…}{{ row.sentence.before }}<mark class="wr-word">{{ row.sentence.word }}</mark>{{ row.sentence.after }}@if (row.sentence.clippedEnd) {…}
+          </p>
+
+          <dl class="wr-facts">
+            @if (row.shown; as shown) {
+              <dt>{{ t('shown') }}</dt>
+              <dd lang="ja" data-testid="report-shown">{{ shown }}</dd>
+            }
+            @if (r.expected; as expected) {
+              <dt>{{ t('expected') }}</dt>
+              <dd lang="ja" data-testid="report-expected">{{ expected }}</dd>
+            }
+            @if (r.note; as note) {
+              <dt>{{ t('note') }}</dt>
+              <dd class="wr-note" data-testid="report-note">{{ note }}</dd>
+            }
+            @if (r.resolution; as resolution) {
+              <dt>{{ t('resolution') }}</dt>
+              <dd data-testid="report-resolution">
+                @if (resolution.note) {
+                  <span class="wr-note">{{ resolution.note }}</span>
+                }
+                <span class="wr-resolution-meta text-muted">
+                  @if (resolution.ref) {
+                    <span>{{ t('resolution-ref') }} {{ resolution.ref }}</span>
+                  }
+                  @if (resolution.version) {
+                    <span>{{ t('resolution-version') }} {{ resolution.version }}</span>
+                  }
+                  <time [attr.datetime]="resolution.at">{{ resolution.at | date: 'medium' }}</time>
+                </span>
+              </dd>
+            }
+          </dl>
+
+          @if (r.status === 'open') {
+            <div class="wr-actions">
+              <button type="button" class="btn btn-secondary btn-sm" data-testid="report-withdraw"
+                      [disabled]="withdrawing().has(r.id)" (click)="withdraw(r)">{{ t('withdraw') }}</button>
+              @if (withdrawFailed() === r.id) {
+                <span class="text-danger small" role="alert" data-testid="report-withdraw-failed">{{ t('withdraw-failed') }}</span>
+              }
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+</ng-container>

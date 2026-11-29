@@ -20,6 +20,7 @@ import {
   Size,
 } from './popup-position';
 import {DictionaryPopupMode, DictionaryPopupView} from './popup-state';
+import {WordReportInput} from '../../../_models/dictionary/dictionary';
 
 export interface PopupShowOptions {
   vertical: boolean;
@@ -36,6 +37,9 @@ export interface PopupHandlers {
   group(key: string): void;
   chooseReading(reading: string): void;
   clearReading(): void;
+  report(input: WordReportInput): void;
+  /** The link to the user's reports was pressed */
+  openReports(): void;
   back(): void;
   closed(reason: PopupCloseReason): void;
 }
@@ -143,6 +147,8 @@ export class DictionaryPopupPresenter {
     this.subscriptions.add(ref.instance.group.subscribe(key => this.handlers?.group(key)));
     this.subscriptions.add(ref.instance.chooseReading.subscribe(reading => this.handlers?.chooseReading(reading)));
     this.subscriptions.add(ref.instance.clearReading.subscribe(() => this.handlers?.clearReading()));
+    this.subscriptions.add(ref.instance.report.subscribe(input => this.handlers?.report(input)));
+    this.subscriptions.add(ref.instance.openReports.subscribe(() => this.handlers?.openReports()));
     this.subscriptions.add(ref.instance.back.subscribe(() => this.handlers?.back()));
     this.subscriptions.add(ref.instance.dismiss.subscribe(() => this.closeSelf('close-button', true)));
     // Anything else that disposes the overlay still runs the full close

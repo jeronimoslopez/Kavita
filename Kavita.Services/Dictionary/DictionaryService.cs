@@ -122,6 +122,16 @@ public class DictionaryService(ILogger<DictionaryService> logger, IUnitOfWork un
         await readingStore.RaiseAnalysisPriorityAsync(file.FileId, request.Page, request.Block, ReadingPriority.Tapped, ct);
 
         if (request.Phrase is { } phraseIndex) return await LookupPhraseAsync(block, phraseIndex, request.S, ct);
+        return (await LookupTokenAsync(userId, request, file, unit, block, bookWords, seriesFiles, ct))?.Result;
+    }
+
+    /// <summary>
+    /// The token half of <see cref="LookupAsync"/>, with what the answer was built from, so a report records the same
+    /// answer the lookup gives
+    /// </summary>
+    private async Task<TokenLookup?> LookupTokenAsync(int userId, DictionaryLookupRequestDto request, EpubFile file,
+        ReadingUnit unit, StoredBlock block, BookWordSet bookWords, IReadOnlyList<int> seriesFiles, CancellationToken ct)
+    {
 
         var token = block.Tokens.FirstOrDefault(t => t.S == request.S);
         if (token == null) return null;
@@ -168,7 +178,7 @@ public class DictionaryService(ILogger<DictionaryService> logger, IUnitOfWork un
             inputs = ReadingResolver.ForPart(block, target, word);
         }
 
-        return new DictionaryLookupResultDto
+        var result = new DictionaryLookupResultDto
         {
             Word = new DictionaryWordDto(word.Id, Slice(block.Text, target.S, target.E), word.Lemma, word.Pos,
                 word.IsProper, target.R, word.Reading, word.Readings.ToList(), word.Jlpt),
@@ -195,6 +205,7 @@ public class DictionaryService(ILogger<DictionaryService> logger, IUnitOfWork un
                 .ToList(),
             Readings = ReadingResolver.Resolve(inputs),
         };
+        return new TokenLookup(result, target, word, inputs.Blind);
     }
 
     /// <param name="s">The tapped offset, which has to fall inside the phrase</param>
@@ -231,6 +242,93 @@ public class DictionaryService(ILogger<DictionaryService> logger, IUnitOfWork un
 
     public Task ClearReadingChoiceAsync(int userId, int seriesId, long wordId, CancellationToken ct = default) =>
         readingStore.ClearReadingChoiceAsync(userId, seriesId, wordId, ct);
+
+    public async Task<WordReportDto?> CreateReportAsync(int userId, string reporter, WordReportRequestDto request,
+        CancellationToken ct = default)
+    {
+        if (request.Kind == null || !WordReportKind.All.Contains(request.Kind))
+            throw new KavitaException($"kind must be one of {string.Join(", ", WordReportKind.All)}");
+        var note = Trimmed(request.Note);
+        if (note?.Length > WordReportLimits.NoteLength)
+            throw new KavitaException($"note must be at most {WordReportLimits.NoteLength} characters");
+        var expected = Trimmed(request.Expected);
+        if (request.Shown < 0) throw new KavitaException("shown can't be negative");
+
+        var file = await GetEpubFileAsync(request.ChapterId, ct);
+        if (file == null) return null;
+        var stored = await readingStore.GetUnitAsync(file.FileId, request.Page, ct);
+        if (!IsServed(stored)) return null;
+        var (unit, bookWords, seriesFiles) = await JoinBookWordsAsync(file, stored, ct);
+        var block = unit.Blocks.FirstOrDefault(b => b.Index == request.Block);
+        if (block == null) return null;
+
+        var lookup = await LookupTokenAsync(userId,
+            new DictionaryLookupRequestDto(request.ChapterId, request.Page, request.Block, request.S, request.Sub),
+            file, unit, block, bookWords, seriesFiles, ct);
+        if (lookup == null) return null;
+        if (expected != null && !ReadingGroups.AnyHas(ReadingGroups.Of(lookup.Word), expected))
+            throw new KavitaException($"{expected} isn't a reading of one of {lookup.Word.Lemma}'s groups");
+
+        var target = lookup.Target;
+        var readings = lookup.Result.Readings;
+        var report = await readingStore.AddReportAsync(new NewWordReport(
+            userId, reporter, request.Kind, note, expected,
+            new WordReportWhereDto(file.SeriesId, request.ChapterId, request.Page, request.Block, request.S, request.Sub),
+            new WordReportTextDto(block.Text, target.S, target.E),
+            new WordReportTokenDto(Slice(block.Text, target.S, target.E), lookup.Word.Lemma, lookup.Word.Pos, target.R,
+                lookup.Blind, block.Ruby.Any(r => r.S < target.E && target.S < r.E)),
+            new WordReportAnswerDto(
+                readings.Groups.Select(g => new WordReportGroupDto(g.Readings.ToList(), g.Common, g.Rank,
+                    g.Senses.Count == 0 ? string.Empty : string.Join("; ", g.Senses[0].Gloss))).ToList(),
+                readings.Pick, readings.Source, readings.Level),
+            request.Shown, unit.TokenizerVersion ?? string.Empty), ct);
+
+        logger.LogInformation("[DictionaryService] User {UserId} sent word report {ReportId} of kind {Kind}", userId,
+            report.Id, report.Kind);
+        return report;
+    }
+
+    public async Task<IList<WordReportDto>> GetReportsAsync(int? userId, string? status, CancellationToken ct = default)
+    {
+        var wanted = Trimmed(status);
+        if (wanted != null && !WordReportStatus.All.Contains(wanted))
+            throw new KavitaException($"status must be one of {string.Join(", ", WordReportStatus.All)}");
+        return (await readingStore.GetReportsAsync(userId, wanted, ct)).ToList();
+    }
+
+    public async Task<WordReportDto?> UpdateReportAsync(long id, WordReportUpdateDto update, CancellationToken ct = default)
+    {
+        if (update.Status == null || !WordReportStatus.All.Contains(update.Status))
+            throw new KavitaException($"status must be one of {string.Join(", ", WordReportStatus.All)}");
+
+        WordReportResolutionInputDto? resolution = null;
+        if (update.Resolution is { } given)
+        {
+            resolution = new WordReportResolutionInputDto(ResolutionField(given.Note, "note"),
+                ResolutionField(given.Ref, "ref"), ResolutionField(given.Version, "version"));
+        }
+        return await readingStore.UpdateReportAsync(id, update.Status, resolution, ct);
+    }
+
+    public async Task<bool> DeleteReportAsync(int userId, bool isAdmin, long id, CancellationToken ct = default)
+    {
+        var stored = await readingStore.GetReportAsync(id, ct);
+        if (stored == null || (!isAdmin && stored.UserId != userId)) return false;
+        if (stored.Report.Status != WordReportStatus.Open || !await readingStore.DeleteOpenReportAsync(id, ct))
+            throw new KavitaException("Only an open report can be withdrawn");
+        return true;
+    }
+
+    /// <returns>The value trimmed, or null when that leaves nothing</returns>
+    private static string? Trimmed(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static string? ResolutionField(string? value, string name)
+    {
+        var trimmed = Trimmed(value);
+        if (trimmed?.Length > WordReportLimits.ResolutionFieldLength)
+            throw new KavitaException($"resolution.{name} must be at most {WordReportLimits.ResolutionFieldLength} characters");
+        return trimmed;
+    }
 
     /// <summary>
     /// Applies the series' book words to the unit's blocks, the one place the page response and a lookup get their
@@ -656,6 +754,11 @@ public class DictionaryService(ILogger<DictionaryService> logger, IUnitOfWork un
         IReadOnlyDictionary<int, int>? PendingCounts);
 
     private sealed record EpubFile(int FileId, int SeriesId);
+
+    /// <param name="Target">The looked-up token, or the part of it</param>
+    /// <param name="Word">The target's word</param>
+    /// <param name="Blind">What the resolver was told about the blind flag</param>
+    private sealed record TokenLookup(DictionaryLookupResultDto Result, SubTokenDto Target, StoredWord Word, bool Blind);
 
     private sealed record PassageDraft(string Text, List<AnalysisItemDto> Items, List<long> Unusable);
 

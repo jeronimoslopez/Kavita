@@ -832,6 +832,140 @@ public class ReadingStore(ReadingDatabase database, TimeProvider? timeProvider =
         await command.ExecuteNonQueryAsync(ct);
     }
 
+    private const string ReportColumns = """
+        id, user_id, reporter, created_utc, kind, note, expected, status, resolution, series_id, chapter_id, page, block,
+        s, sub, text, token, answer, shown, versions
+        """;
+
+    public async Task<WordReportDto> AddReportAsync(NewWordReport report, CancellationToken ct = default)
+    {
+        await using var connection = await database.OpenConnectionAsync(ct);
+        await using var command = connection.CreateCommand();
+        command.CommandText = $"""
+            INSERT INTO report (user_id, reporter, created_utc, kind, note, expected, status, resolution, series_id,
+                chapter_id, page, block, s, sub, text, token, answer, shown, versions)
+            VALUES ($user, $reporter, $now, $kind, $note, $expected, $status, NULL, $series, $chapter, $page, $block, $s,
+                $sub, $text, $token, $answer, $shown, $versions)
+            RETURNING {ReportColumns}
+            """;
+        command.Parameters.AddWithValue("$user", report.UserId);
+        command.Parameters.AddWithValue("$reporter", report.Reporter);
+        command.Parameters.AddWithValue("$now", Now());
+        command.Parameters.AddWithValue("$kind", report.Kind);
+        command.Parameters.AddWithValue("$note", (object?) report.Note ?? DBNull.Value);
+        command.Parameters.AddWithValue("$expected", (object?) report.Expected ?? DBNull.Value);
+        command.Parameters.AddWithValue("$status", WordReportStatus.Open);
+        command.Parameters.AddWithValue("$series", report.Where.SeriesId);
+        command.Parameters.AddWithValue("$chapter", report.Where.ChapterId);
+        command.Parameters.AddWithValue("$page", report.Where.Page);
+        command.Parameters.AddWithValue("$block", report.Where.Block);
+        command.Parameters.AddWithValue("$s", report.Where.S);
+        command.Parameters.AddWithValue("$sub", (object?) report.Where.Sub ?? DBNull.Value);
+        command.Parameters.AddWithValue("$text", JsonSerializer.Serialize(report.Text, ReadingJson.ReportOptions));
+        command.Parameters.AddWithValue("$token", JsonSerializer.Serialize(report.Token, ReadingJson.ReportOptions));
+        command.Parameters.AddWithValue("$answer", JsonSerializer.Serialize(report.Answer, ReadingJson.ReportOptions));
+        command.Parameters.AddWithValue("$shown", report.Shown);
+        command.Parameters.AddWithValue("$versions", report.Versions);
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        await reader.ReadAsync(ct);
+        return ReadReport(reader).Report;
+    }
+
+    public async Task<IReadOnlyList<WordReportDto>> GetReportsAsync(int? userId, string? status, CancellationToken ct = default)
+    {
+        await using var connection = await database.OpenConnectionAsync(ct);
+        await using var command = connection.CreateCommand();
+        var where = new List<string>();
+        if (userId != null)
+        {
+            where.Add("user_id = $user");
+            command.Parameters.AddWithValue("$user", userId.Value);
+        }
+        if (status != null)
+        {
+            where.Add("status = $status");
+            command.Parameters.AddWithValue("$status", status);
+        }
+        command.CommandText = $"""
+            SELECT {ReportColumns} FROM report
+            {(where.Count == 0 ? string.Empty : "WHERE " + string.Join(" AND ", where))}
+            ORDER BY id DESC
+            """;
+
+        var reports = new List<WordReportDto>();
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct)) reports.Add(ReadReport(reader).Report);
+        return reports;
+    }
+
+    public async Task<StoredWordReport?> GetReportAsync(long id, CancellationToken ct = default)
+    {
+        await using var connection = await database.OpenConnectionAsync(ct);
+        await using var command = connection.CreateCommand();
+        command.CommandText = $"SELECT {ReportColumns} FROM report WHERE id = $id";
+        command.Parameters.AddWithValue("$id", id);
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        return await reader.ReadAsync(ct) ? ReadReport(reader) : null;
+    }
+
+    public async Task<WordReportDto?> UpdateReportAsync(long id, string status, WordReportResolutionInputDto? resolution,
+        CancellationToken ct = default)
+    {
+        await using var connection = await database.OpenConnectionAsync(ct);
+        await using var command = connection.CreateCommand();
+        command.CommandText = $"""
+            UPDATE report SET status = $status, resolution = $resolution WHERE id = $id
+            RETURNING {ReportColumns}
+            """;
+        command.Parameters.AddWithValue("$id", id);
+        command.Parameters.AddWithValue("$status", status);
+        object stored = resolution == null
+            ? DBNull.Value
+            : JsonSerializer.Serialize(new WordReportResolutionDto(resolution.Note, resolution.Ref, resolution.Version,
+                _time.GetUtcNow().UtcDateTime), ReadingJson.ReportOptions);
+        command.Parameters.AddWithValue("$resolution", stored);
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        return await reader.ReadAsync(ct) ? ReadReport(reader).Report : null;
+    }
+
+    public async Task<bool> DeleteOpenReportAsync(long id, CancellationToken ct = default)
+    {
+        await using var connection = await database.OpenConnectionAsync(ct);
+        await using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM report WHERE id = $id AND status = $open";
+        command.Parameters.AddWithValue("$id", id);
+        command.Parameters.AddWithValue("$open", WordReportStatus.Open);
+        return await command.ExecuteNonQueryAsync(ct) > 0;
+    }
+
+    /// <summary>
+    /// Reads a row selected with <see cref="ReportColumns"/>
+    /// </summary>
+    private static StoredWordReport ReadReport(SqliteDataReader reader)
+    {
+        var resolution = NullableString(reader, 8);
+        var report = new WordReportDto(
+            Id: reader.GetInt64(0),
+            App: WordReportDto.KavitaApp,
+            CreatedAt: new DateTime(reader.GetInt64(3), DateTimeKind.Utc),
+            Reporter: reader.GetString(2),
+            Kind: reader.GetString(4),
+            Note: NullableString(reader, 5),
+            Expected: NullableString(reader, 6),
+            Status: reader.GetString(7),
+            Resolution: resolution == null
+                ? null
+                : JsonSerializer.Deserialize<WordReportResolutionDto>(resolution, ReadingJson.ReportOptions),
+            Where: new WordReportWhereDto(reader.GetInt32(9), reader.GetInt32(10), reader.GetInt32(11), reader.GetInt32(12),
+                reader.GetInt32(13), reader.IsDBNull(14) ? null : reader.GetInt32(14)),
+            Text: JsonSerializer.Deserialize<WordReportTextDto>(reader.GetString(15), ReadingJson.ReportOptions)!,
+            Token: JsonSerializer.Deserialize<WordReportTokenDto>(reader.GetString(16), ReadingJson.ReportOptions)!,
+            Answer: JsonSerializer.Deserialize<WordReportAnswerDto>(reader.GetString(17), ReadingJson.ReportOptions)!,
+            Shown: reader.GetInt32(18),
+            Versions: reader.GetString(19));
+        return new StoredWordReport(reader.GetInt32(1), report);
+    }
+
     public async Task<ReadingUnitState> RecordFailedAttemptAsync(long unitId, int maxAttempts, CancellationToken ct = default)
     {
         await using var connection = await database.OpenConnectionAsync(ct);

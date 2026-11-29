@@ -334,6 +334,14 @@
             }
           }
 
+          @case (SettingsTabId.WordReports) {
+            @defer {
+              <div class="scale col-xxl-6 col-12">
+                <app-word-reports />
+              </div>
+            }
+          }
+
           @case (SettingsTabId.Devices) {
             @defer {
               <div class="scale col-md-12">

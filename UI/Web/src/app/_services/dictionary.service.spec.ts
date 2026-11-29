@@ -48,6 +48,34 @@ describe('DictionaryService', () => {
     await done;
   });
 
+  it('posts a report with the spot and the form input only', async () => {
+    const request = {chapterId: 5, page: 2, block: 4, s: 7, sub: null, kind: 'reading' as const, note: null,
+      expected: 'またたく', shown: 1};
+    const done = firstValueFrom(service.createReport(request));
+
+    const req = http.expectOne(environment.apiUrl + 'dictionary/reports');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(request);
+    req.flush({id: 1});
+    expect(await done).toEqual({id: 1});
+  });
+
+  it('lists reports with or without a status, and withdraws one by id', async () => {
+    const all = firstValueFrom(service.getReports());
+    http.expectOne(r => r.method === 'GET' && r.url === environment.apiUrl + 'dictionary/reports').flush([]);
+    expect(await all).toEqual([]);
+
+    const open = firstValueFrom(service.getReports('open'));
+    http.expectOne(environment.apiUrl + 'dictionary/reports?status=open').flush([]);
+    await open;
+
+    const withdrawn = firstValueFrom(service.withdrawReport(3));
+    const req = http.expectOne(environment.apiUrl + 'dictionary/reports/3');
+    expect(req.request.method).toBe('DELETE');
+    req.flush(null);
+    await withdrawn;
+  });
+
   it('clears a reading choice with a DELETE naming the series and word', async () => {
     const done = firstValueFrom(service.clearReadingChoice(3, 9));
 
